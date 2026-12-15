@@ -4,56 +4,76 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>USF Delivery Lab</title>
+    <meta name="theme-color" content="#006747" />
+    <title>Sase Autonomous Bot · USF Engineering Expo</title>
+    <!-- Load the shared theme first and team map overrides after Leaflet. -->
+    <link rel="stylesheet" href="/theme.css" />
     <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/vendor/leaflet.css" />
+    <link rel="stylesheet" href="/map-ui.css" />
+    <script src="/vendor/leaflet.js" defer></script>
+    <script src="/campus-map.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
     <header>
-      <a class="brand" href="/" aria-label="Delivery Lab home"
-        ><span class="brand-icon">↗</span
-        ><span
-          >DELIVERY<span class="brand-light">LAB</span
-          ><small>USF ENGINEERING · ROBOT TESTBED</small></span
-        ></a
-      ><span class="environment">WEBOTS / SOFTWARE TEST</span>
+      <a class="brand" href="/">Sase Autonomous Bot</a>
+      <span class="environment"></span>
       <div id="connection" class="connection"><i></i><span>Connecting</span></div>
+      <span class="sase-logo"><img src="/sase-logo.png" alt="SASE" width="1500" height="563" /></span>
     </header>
     <main>
       <div class="page-heading">
+        <span class="section-symbol hero-symbol" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="4"/><path d="M12 7V4m-2 12h4"/><circle cx="8.5" cy="12" r=".75"/><circle cx="15.5" cy="12" r=".75"/></svg>
+        </span>
         <div>
-          <div class="eyebrow">CAMPUS DELIVERY / 01</div>
-          <h1>One route. Your next stop.</h1>
-          <p>Call the robot to a checkpoint. Follow its journey here.</p>
+          <h1>USF Engineering Expo</h1>
+          <p>Explore the campus walkway between Chemistry and Engineering III.</p>
         </div>
-        <span class="version"
-          >DELIVERY PROTOTYPE<br /><strong>PI 5 + ESP32</strong></span
-        >
       </div>
-      <nav aria-label="Dashboard sections">
-        <button class="tab active" data-tab="overview">Mission control</button
-        ><button class="tab" data-tab="components">
-          Component coverage <span>19</span></button
-        ><button class="tab" data-tab="tests">Test conditions</button>
-      </nav>
+      <div class="dashboard-toolbar">
+        <!-- Change visible tab labels here. The data attributes connect the buttons to their panels in app.js. -->
+        <nav class="dashboard-segments" aria-label="Dashboard sections">
+          <button class="tab active" data-tab="overview">Mission control</button>
+          <button class="tab" data-tab="components">
+            Robot components <span id="component-count"></span>
+          </button>
+        </nav>
+        <div id="workspace-view-options" class="dashboard-segments" role="group" aria-label="Mission control layout">
+          <button class="view-option active" type="button" data-layout="map" aria-pressed="true" aria-controls="mission-workspace">Map view</button>
+          <button class="view-option" type="button" data-layout="camera" aria-pressed="false" aria-controls="mission-workspace">Camera view</button>
+        </div>
+      </div>
       <section id="overview" class="tab-panel">
-        <div class="workspace">
+        <!-- Both layouts reuse these elements. To move panels change the CSS grid instead of duplicating IDs. -->
+        <div id="mission-workspace" class="workspace" data-view="map">
           <section class="panel map-panel">
             <div class="panel-heading">
-              <div>
-                <span class="eyebrow">APPROVED PATH NETWORK</span>
-                <h2>Engineering campus</h2>
-              </div>
-              <button id="fit-map" class="quiet" title="Reset map selection">
-                Reset view ↗
-              </button>
+              <h2 class="section-title">
+                <span class="section-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg>
+                </span>
+                Engineering campus
+              </h2>
+              <details id="map-options" class="map-options">
+                <summary>Map options</summary>
+                <div class="map-toolbar" aria-label="Map display options">
+                  <button id="street-map" class="map-option" aria-pressed="false">Street map</button>
+                  <button id="local-map" class="map-option active" aria-pressed="true">Local campus</button>
+                  <button id="follow-robot" class="map-option" aria-pressed="false">Follow robot</button>
+                  <button id="fit-map" class="map-option">Fit Expo area</button>
+                  <p id="map-feedback" class="map-feedback" role="status">Loading campus map…</p>
+                </div>
+              </details>
             </div>
             <div class="map-canvas">
+              <div id="interactive-map" aria-label="Interactive USF Expo walkway map"></div>
               <svg
                 id="campus-map"
                 viewBox="68 73 382 548"
                 role="group"
-                aria-label="Draft campus delivery map with selectable checkpoints"
+                aria-label="Draft Expo walkway schematic"
               >
                 <defs>
                   <pattern
@@ -65,70 +85,53 @@
                     <path
                       d="M 18 0 L 0 0 0 18"
                       fill="none"
-                      stroke="#ffffff"
-                      stroke-opacity=".025"
+                      stroke="#bdb7a8"
+                      stroke-opacity=".16"
                       stroke-width=".5"
                     />
                   </pattern>
                 </defs>
-                <rect x="0" y="0" width="512" height="650" fill="#14231e" />
+                <rect x="0" y="0" width="512" height="650" fill="var(--map-ground)" />
                 <rect x="0" y="0" width="512" height="650" fill="url(#grid)" />
                 <g id="landmarks"></g>
                 <g id="routes"></g>
-                <path
-                  id="planned-route"
-                  fill="none"
-                  stroke="#d6f77f"
-                  stroke-width="5"
-                  stroke-linejoin="round"
-                  stroke-linecap="round"
-                />
-                <g id="stops"></g>
+                <polyline id="active-route-fallback" fill="none" stroke="var(--route)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                <g id="expo-checkpoints-fallback"></g>
                 <g id="robot-marker" class="hidden">
-                  <circle r="14" fill="#d6f77f" opacity=".14" />
-                  <circle r="8" fill="#d6f77f" stroke="#15231a" stroke-width="2" />
-                  <path d="M-3 3L0-5L3 3L0 1Z" fill="#17221c" />
+                  <circle r="14" fill="var(--accent)" opacity=".14" />
+                  <circle r="8" fill="var(--accent)" stroke="var(--bg)" stroke-width="2" />
+                  <path d="M-3 3L0-5L3 3L0 1Z" fill="var(--accent-ink)" />
                 </g>
                 <g transform="translate(420 104)">
-                  <path d="M0 10V-9M-4-4L0-9L4-4" stroke="#91a99a" fill="none" />
-                  <text y="23" text-anchor="middle" fill="#91a99a" font-size="8">
+                  <path d="M0 10V-9M-4-4L0-9L4-4" stroke="var(--map-label)" fill="none" />
+                  <text y="23" text-anchor="middle" fill="var(--map-label)" font-size="8">
                     N*
                   </text>
                 </g>
               </svg>
-              <div class="map-key">
-                <span><i class="line red"></i>Approved path</span
-                ><span><i class="dot cyan"></i>Checkpoint</span
-                ><span><i class="line lime"></i>Route ahead</span>
-              </div>
-              <span class="map-draft">IMAGE-TRACED DRAFT · GPS NOT SURVEYED</span>
             </div>
             <div class="map-footer">
               <span
-                ><i class="dot lime"></i> Robot position comes from GNSS + wheel/IMU
-                readings</span
-              ><span>11 stops</span>
+                ><i class="dot accent"></i> Estimated position · GNSS + wheels/IMU · approximate map alignment</span
+              ><span>10 checkpoints</span>
             </div>
           </section>
           <aside class="mission-column">
+            <!-- app.js populates the destination list and updates delivery controls. Keep these IDs when editing the wording. -->
             <section class="panel dispatch-panel">
               <div class="panel-heading">
-                <div>
-                  <span class="eyebrow">MAKE A DELIVERY</span>
-                  <h2>Where should we go?</h2>
-                </div>
-                <span class="step">01</span>
+                <h2 class="section-title">
+                  <span class="section-symbol" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
+                  </span>
+                  Delivery controls
+                </h2>
               </div>
-              <label for="destination">Destination checkpoint</label
-              ><select id="destination">
-                <option value="">Select a stop on the map</option>
-              </select>
-              <div id="destination-detail" class="destination-detail">
-                Choose a blue checkpoint or use the list above.
-              </div>
-              <button id="dispatch" class="primary" disabled>
-                Send robot <span>↗</span>
-              </button>
+              <p id="drive-warning" class="hidden" role="status"></p>
+              <label for="expo-destination">Destination checkpoint</label>
+              <select id="expo-destination"><option value="">Choose a checkpoint</option></select>
+              <p class="destination-detail" id="expo-dispatch-status">Waiting for the robot connection.</p>
+              <button id="expo-dispatch" class="primary" disabled>Send robot</button>
               <div class="divider"></div>
               <div class="status-line">
                 <span class="eyebrow">CURRENT MISSION</span
@@ -136,7 +139,7 @@
               </div>
               <h3 id="mission-title">Ready for a request</h3>
               <p id="mission-reason" class="muted">
-                Waiting for the simulator to load.
+                Waiting for the robot to connect.
               </p>
               <div class="metrics">
                 <div>
@@ -147,17 +150,26 @@
                   <small>WHEEL ESTIMATE</small
                   ><strong id="speed">—<span> m/s</span></strong>
                 </div>
+                <div>
+                  <small title="Travel time at recent driving speed. Stops and turns can extend it.">EST. ARRIVAL</small>
+                  <strong id="arrival-estimate">—</strong>
+                </div>
               </div>
               <div class="mission-actions">
-                <button id="pause" class="secondary" disabled>Ⅱ Pause</button
-                ><button id="cancel" class="quiet" disabled>Cancel delivery</button>
+                <button id="cancel" class="secondary hidden" type="button" disabled>Cancel delivery</button>
               </div>
               <div id="notice" role="status" aria-live="polite"></div>
             </section>
+            <!-- This panel displays frames from the Pi. The detailed viewer has separate markup in cv/index.html. -->
             <section class="panel camera-panel">
               <div class="panel-heading compact">
-                <h2>Robot’s view</h2>
-                <span id="fps" class="eyebrow">LIVE CAMERA</span>
+                <h2 class="section-title">
+                  <span class="section-symbol" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+                  </span>
+                  Robot’s view
+                </h2>
+                <span id="fps" class="eyebrow">PI CAMERA</span>
               </div>
               <div class="video">
                 <div id="camera-placeholder" class="video-placeholder">
@@ -180,19 +192,34 @@
         </div>
         <div class="telemetry-row">
           <article class="panel">
-            <span class="eyebrow">LOCAL SAFETY</span
+            <span class="eyebrow section-title">
+              <span class="section-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 2.6 7.5 7 10 4.4-2.5 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              LOCAL SAFETY
+            </span
             ><strong id="safety">Starting</strong>
             <p id="safety-detail">ESP32 emergency sensors stay in control.</p>
           </article>
           <article class="panel">
-            <span class="eyebrow">WAVESHARE / GNSS</span
+            <span class="eyebrow section-title">
+              <span class="section-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3m-10-10h3m14 0h3"/></svg>
+              </span>
+              WAVESHARE / GNSS
+            </span
             ><strong id="gnss">Acquiring fix</strong>
-            <p id="gnss-detail">Virtual SIM7600G-H + GPS antenna</p>
+            <p id="gnss-detail">SIM7600G-H + GPS antenna</p>
           </article>
           <article class="panel">
-            <span class="eyebrow">WAVESHARE / CELLULAR</span
+            <span class="eyebrow section-title">
+              <span class="section-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 19v-3m5 3v-6m5 6V9m5 10V5"/></svg>
+              </span>
+              WAVESHARE / CELLULAR
+            </span
             ><strong id="cellular">Connecting</strong>
-            <p id="cellular-detail">App commands use the simulated 4G link.</p>
+            <p id="cellular-detail">Waiting for the robot API.</p>
           </article>
         </div>
         <section class="panel activity">
@@ -203,12 +230,12 @@
           <div id="activity">No deliveries yet. Choose a destination to begin.</div>
         </section>
       </section>
+      <!-- Table rows come from assets/parts.json through the website API. -->
       <section id="components" class="tab-panel hidden">
         <div class="section-intro">
           <h2>The fixed parts list</h2>
           <p>
-            All 19 component types are accounted for. Software tests assume correct
-            wiring; electrical and thermal behavior still need physical checks.
+            Planned hardware and its role. This list does not report live device health.
           </p>
         </div>
         <div class="panel table-wrap">
@@ -217,44 +244,19 @@
               <tr>
                 <th>Component</th>
                 <th>Qty</th>
-                <th>What this test exercises</th>
-                <th>Coverage</th>
+                <th>Function</th>
+                <th>Group</th>
               </tr>
             </thead>
             <tbody id="parts"></tbody>
           </table>
         </div>
       </section>
-      <section id="tests" class="tab-panel hidden">
-        <div class="section-intro">
-          <h2>Test the unexpected.</h2>
-          <p>
-            These switches change the local test environment, never the real robot.
-            Restore each condition to watch the same mission recover.
-          </p>
-        </div>
-        <div id="faults" class="fault-grid"></div>
-        <section class="panel test-note">
-          <h3>What “working in simulation” means</h3>
-          <p>
-            The actual CV model reads rendered images. The shared Pi policy makes
-            navigation decisions. The compiled ESP32 firmware reads virtual sensor
-            signals and controls four physics-driven wheels. GPS and cellular behavior
-            are fixtures; radio coverage, real power, thermals, sensor calibration and
-            campus positioning are not verified here.
-          </p>
-          <p>
-            The normal GNSS fixture is deliberately optimistic so route software can be
-            tested. The 3 m uncertainty test demonstrates why uncorrected GPS alone may
-            be insufficient to keep a small robot on a narrow path.
-          </p>
-        </section>
-      </section>
       <footer>
-        <span>DELIVERY LAB · LOCAL TEST ONLY</span
+        <span>SASE AUTONOMOUS BOT</span
         ><span
-          >Map traced from your annotated Google Maps reference. Original integration;
-          YOLOE / Ultralytics · Webots / Cyberbotics · Waveshare interfaces. See
+          >Expo walkway follows OpenStreetMap footways. Original integration;
+          YOLOE / Ultralytics · Waveshare interfaces. See
           <a href="/cv" target="_blank" rel="noreferrer">CV details</a>
           and project credits.</span
         >

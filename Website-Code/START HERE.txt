@@ -1,0 +1,20 @@
+DELIVERY WEBSITE
+
+1. Install Python 3, then double-click Start Website.cmd.
+2. The launcher opens http://127.0.0.1:8890 in your default browser.
+3. Keep the command window open. Press Ctrl+C there to stop the server.
+
+Keep this whole folder together. The standalone website uses only Python's
+standard library. See README.md for a preview without a connected robot.
+
+
+The Pi supplies the robot and camera APIs.
+
+REAL ROBOT
+Follow README.md for the Pi program and SSH port forwarding. This website
+folder stays on your laptop. The Pi owns navigation, and the ESP32 owns
+local emergency braking and its command watchdog.
+
+EDITING AND SOURCES
+Read CODE_WALKTHROUGH.md, CREDITS.md, and LICENSE. The local ports are in
+website.json. The website layout and themes are under assets/ and cv/.

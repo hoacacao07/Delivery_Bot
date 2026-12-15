@@ -1,4 +1,5 @@
 /* Shared delivery app; project-authored styles, no external fonts or trackers. */
+/* Dashboard only. Shared colors live in theme.css. Map sizing and Leaflet controls load last from map-ui.css. */
 .video-placeholder {
   position: absolute;
   inset: 0;
@@ -6,41 +7,18 @@
   place-content: center;
   padding: 25px;
   text-align: center;
-  color: #83968a;
+  color: var(--muted);
   font-size: 12px;
-  background: radial-gradient(ellipse at center, #182d22, #0a130e);
-}
-.mode-notice {
-  border: 1px solid #574e32;
-  background: #25251a;
-  color: #d9cb96;
-  border-radius: 7px;
-  padding: 12px 16px;
-  font-size: 12px;
-  margin: 0 0 20px;
-}
-:root {
-  color-scheme: dark;
-  --bg: #0c1412;
-  --panel: #121e19;
-  --line: #26372f;
-  --muted: #93a89b;
-  --text: #edf2e9;
-  --lime: #d6f77f;
-  --cyan: #46c6bb;
-  --orange: #efa968;
+  background: radial-gradient(ellipse at center, var(--surface), var(--camera-bg));
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(ellipse at top right, #17724f, transparent 65%) top / 100% 540px no-repeat, var(--bg);
   color: var(--text);
-  font:
-    14px/1.5 "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 16px/1.45 var(--font);
 }
 button,
 select {
@@ -53,10 +31,8 @@ select {
 }
 button {
   cursor: pointer;
-  transition:
-    background 0.15s,
-    opacity 0.15s;
 }
+/* Disabled controls communicate unavailable actions. The actual permission checks live in app.js and the Pi API. */
 button:disabled {
   cursor: not-allowed;
   opacity: 0.4;
@@ -65,46 +41,29 @@ button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
+/* Top bar. Check long connection messages alongside the logo at phone width. */
 header {
-  height: 90px;
-  border-bottom: 1px solid var(--line);
+  min-height: 72px;
+  background: linear-gradient(110deg, var(--usf-green), #084b35);
+  border-bottom: 2px solid var(--usf-gold);
   display: flex;
   align-items: center;
-  gap: 30px;
-  padding: 0 4%;
+  gap: 21px;
+  padding: 10px clamp(16px, 3vw, 46px);
 }
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   color: var(--text);
   text-decoration: none;
-  font-size: 21px;
+  font-size: clamp(1.34rem, 2.4vw, 1.85rem);
   font-weight: 700;
-  letter-spacing: 1px;
+  line-height: 1.1;
 }
-.brand-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  background: var(--lime);
-  color: #182615;
-  font-size: 30px;
-  border-radius: 12px;
-}
-.brand-light {
-  font-weight: 350;
-}
-.brand small {
-  display: block;
-  font-size: 8px;
-  letter-spacing: 2.2px;
-  color: var(--muted);
-  font-weight: 500;
+.brand:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
 }
 .environment {
   font-size: 10px;
@@ -118,7 +77,11 @@ header {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--rule-light);
+  border-radius: 999px;
+  background: var(--surface);
 }
 .connection i {
   width: 7px;
@@ -127,115 +90,183 @@ header {
   border-radius: 50%;
 }
 .connection.online i {
-  background: var(--lime);
-  box-shadow: 0 0 12px #d6f77444;
+  background: #a1dfb3;
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
+/* Outer page margins and maximum width. For space between the map and controls, change .workspace gap instead. */
 main {
-  max-width: 1520px;
+  max-width: 1800px;
   margin: auto;
-  padding: 36px 4% 0;
+  padding: 22px clamp(16px, 3vw, 46px) 0;
 }
 .page-heading {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  gap: clamp(12px, 2.4vw, 24px);
+  padding: clamp(14px, 2.2vw, 26px);
+  margin-bottom: 16px;
+  background: linear-gradient(112deg, #14573f, #0b4535 62%, #1b6247);
+  border: 1px solid #81a88f69;
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+.page-heading p {
+  margin-bottom: 0;
+}
+
+/* Decorative symbols sit beside existing text, which names each section. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* This square frames the icon. The nested svg rule sizes the symbol inside it. */
+.section-symbol {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--usf-sand);
+  background: linear-gradient(145deg, #34775a, #1e503d);
+  border: 1px solid #a4c0a24d;
+  border-radius: 10px;
+}
+.section-symbol svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-symbol {
+  width: clamp(42px, 5.7vw, 68px);
+  height: clamp(42px, 5.7vw, 68px);
+  border-radius: 28%;
+  color: #123f30;
+  background: linear-gradient(145deg, var(--usf-sand), var(--usf-gold));
+  box-shadow: 0 4px 14px #00251950;
+}
+.hero-symbol svg {
+  width: 57%;
+  height: 57%;
 }
 .eyebrow {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 1.7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
   color: var(--muted);
 }
 h1 {
-  font-size: 34px;
-  font-weight: 450;
-  letter-spacing: -1px;
-  margin: 6px 0;
+  font-size: clamp(2rem, 3.4vw, 3.05rem);
+  line-height: 1;
+  font-weight: 620;
+  letter-spacing: -.035em;
+  margin: 0 0 10px;
 }
 p {
   margin: 7px 0;
   color: var(--muted);
 }
-.version {
-  text-align: right;
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 1.3px;
-  line-height: 1.9;
-}
-.version strong {
-  color: var(--lime);
-  font-weight: 500;
-}
-nav {
+/* The toolbar contains both the page tabs and the map/camera switch. Active classes are set by app.js. */
+.dashboard-toolbar {
   display: flex;
-  gap: 26px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 25px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
 }
-.tab {
-  border: 0;
+.dashboard-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 1px solid var(--rule-light);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: 4px;
+}
+.tab, .view-option {
+  border: 1px solid transparent;
+  border-radius: 7px;
   color: var(--muted);
-  background: none;
-  padding: 0 0 15px;
+  background: transparent;
+  padding: 8px 13px;
+  font-weight: 600;
 }
-.tab.active {
-  border-bottom: 2px solid var(--lime);
-  color: var(--lime);
+.tab:hover, .view-option:hover {
+  background: var(--surface-hover);
+}
+.tab.active, .view-option.active {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: var(--control-shadow);
 }
 .tab span {
   font-size: 10px;
   padding: 2px 6px;
-  background: #26352b;
+  background: var(--surface);
   border-radius: 4px;
   margin-left: 5px;
 }
+/* Desktop columns. The map takes the remaining space. The sidebar grows with 26% of viewport width between 306 and 390 pixels. Lower the last two values for a wider map. */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) clamp(306px, 26vw, 390px);
+  gap: 18px;
+  align-items: start;
 }
+/* Reuse the same camera and map elements in both views. */
+/* Camera view uses named grid areas. Each quoted row places two panels. Repeating camera makes the feed span both rows. */
+.workspace[data-view="camera"] {
+  grid-template-areas:
+    "camera map"
+    "camera dispatch";
+  grid-template-rows: auto 1fr;
+}
+.workspace[data-view="camera"] .mission-column { display: contents; }
+.workspace[data-view="camera"] .camera-panel { grid-area: camera; }
+.workspace[data-view="camera"] .map-panel { grid-area: map; align-self: start; }
+.workspace[data-view="camera"] .dispatch-panel { grid-area: dispatch; }
+/* Shared panel shell. Edit .panel-heading separately to change only the header padding. */
 .panel {
-  background: var(--panel);
+  background: linear-gradient(165deg, #13543e, var(--panel) 75%);
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 .panel-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 22px 24px;
+  gap: 12px;
+  padding: 16px 20px;
 }
 .panel-heading h2 {
   margin: 4px 0 0;
-  font-size: 18px;
-  letter-spacing: -0.3px;
-  font-weight: 500;
+  font-size: 23px;
+  letter-spacing: -.02em;
+  font-weight: 700;
 }
 .panel-heading.compact {
   padding: 16px 20px;
 }
 .panel-heading.compact h2 {
-  font-size: 15px;
+  font-size: 20px;
   margin: 0;
 }
-.quiet {
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-}
-.quiet:hover {
-  color: var(--text);
-}
+/* The final map height comes from map-ui.css. The .stop rules below style the fallback SVG when Leaflet is unavailable. */
 .map-canvas {
-  height: 650px;
   position: relative;
-  background: #14231e;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  background: var(--map-ground);
+  border: 1px solid var(--rule-light);
+  border-radius: 12px;
+  margin: 0 10px;
   overflow: hidden;
 }
 #campus-map {
@@ -253,51 +284,32 @@ nav {
 }
 .stop:hover circle,
 .stop.selected circle {
-  fill: var(--lime);
-  stroke: #d6f77f;
+  fill: var(--checkpoint);
+  stroke: var(--accent);
   stroke-width: 3;
 }
 .stop text {
   font-size: 6px;
-  fill: #0a2822;
+  fill: var(--map-building);
   font-weight: 750;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
 }
 .stop-label {
-  fill: #c5d7ca;
+  fill: var(--map-label);
   font-size: 7px;
   paint-order: stroke;
-  stroke: #14231e;
+  stroke: var(--map-ground);
   stroke-width: 2.5px;
 }
-.map-key {
-  position: absolute;
-  top: 18px;
-  left: 20px;
-  display: flex;
-  gap: 17px;
-  flex-wrap: wrap;
-  font-size: 9px;
-  color: #b4c4b8;
-}
-.map-key span,
 .camera-footer span {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.line {
-  width: 17px;
-  height: 2px;
-  display: inline-block;
-}
-.red {
-  background: #bb615a;
-}
-.lime {
-  background: var(--lime);
+.accent {
+  background: var(--accent);
 }
 .cyan {
   background: var(--cyan);
@@ -312,14 +324,6 @@ nav {
   border-radius: 50%;
   margin-right: 4px;
 }
-.map-draft {
-  position: absolute;
-  bottom: 15px;
-  left: 20px;
-  font-size: 8px;
-  letter-spacing: 1.5px;
-  color: #9ab19f;
-}
 .map-footer {
   display: flex;
   justify-content: space-between;
@@ -328,13 +332,14 @@ nav {
   padding: 17px 20px;
   gap: 12px;
 }
+/* Right column in map view. Camera view uses display: contents so the two panels can occupy independent grid cells. */
 .mission-column {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 .dispatch-panel {
-  padding: 0 24px 20px;
+  padding: 0 19px 14px;
 }
 .dispatch-panel .panel-heading {
   padding-left: 0;
@@ -349,39 +354,42 @@ nav {
 }
 label {
   display: block;
-  font-size: 11px;
-  color: #c0d0c4;
-  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 7px;
 }
+/* Destination selector and preview message. Leave room for checkpoint names, route errors and the estimated time. */
 select {
   width: 100%;
-  background: #0e1914;
-  border: 1px solid #3b4d41;
+  background: var(--panel);
+  border: 1px solid var(--line);
   color: var(--text);
-  padding: 13px 10px;
-  border-radius: 7px;
+  padding: 12px 10px;
+  border-radius: var(--radius-control);
 }
 .destination-detail {
   font-size: 11px;
   color: var(--muted);
-  min-height: 43px;
-  padding-top: 10px;
+  min-height: 24px;
+  padding-top: 3px;
 }
+/* Send robot button. Adjust size here and the shared button colors in theme.css. */
 .primary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--lime);
-  border: 0;
-  border-radius: 7px;
-  color: #152216;
+  background: var(--accent);
+  border: 1px solid var(--usf-sand);
+  border-radius: var(--radius-control);
+  color: var(--accent-ink);
   width: 100%;
   font-size: 13px;
   font-weight: 650;
   padding: 13px 16px;
+  box-shadow: var(--control-shadow);
 }
 .primary:hover:not(:disabled) {
-  background: #e4ff9b;
+  background: var(--accent-hover);
 }
 .primary span {
   font-size: 20px;
@@ -389,8 +397,8 @@ select {
 }
 .divider {
   height: 1px;
-  background: var(--line);
-  margin: 24px 0 18px;
+  background: var(--rule-light);
+  margin: 16px 0 12px;
 }
 .status-line {
   display: flex;
@@ -398,10 +406,10 @@ select {
   align-items: center;
 }
 .pill {
-  background: #263a29;
-  color: var(--lime);
-  border: 1px solid #3c5032;
-  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
   font-size: 8px;
   letter-spacing: 1px;
   padding: 4px 8px;
@@ -415,25 +423,45 @@ h3 {
   font-size: 12px;
   min-height: 35px;
 }
+/* Keep the apparent route width fixed while Leaflet scales its SVG. */
+.active-expo-route {
+  vector-effect: non-scaling-stroke;
+}
+/* Trip readouts. Keep room for a long ETA and check the waiting state before any route is selected. */
 .metrics {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   margin: 18px 0;
 }
-.metrics > div + div {
-  border-left: 1px solid var(--line);
-  padding-left: 24px;
+.metrics > div {
+  min-width: 0;
+  padding: 8px 6px;
+  background: var(--surface);
+  border: 1px solid var(--rule-light);
+  border-radius: var(--radius-control);
+}
+.metrics > div:last-child {
+  background: var(--gold-soft);
+  border-color: var(--usf-gold);
+  color: var(--usf-gold);
 }
 .metrics small {
   display: block;
-  font-size: 8px;
-  letter-spacing: 1.5px;
+  font-size: 10px;
+  letter-spacing: .75px;
   color: var(--muted);
 }
 .metrics strong {
-  font-size: 28px;
+  font-size: clamp(20px, 2vw, 25px);
+  line-height: 1.15;
   font-weight: 400;
   letter-spacing: -1px;
+}
+#arrival-estimate {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .metrics strong span {
   font-size: 12px;
@@ -446,15 +474,33 @@ h3 {
   align-items: center;
 }
 .secondary {
-  background: #24352a;
-  border: 1px solid #3b5141;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   color: var(--text);
   padding: 9px 20px;
   font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--control-shadow);
 }
 .secondary:hover:not(:disabled) {
-  background: #304b37;
+  background: var(--surface-hover);
+}
+/* The cancel button temporarily becomes Resume. The countdown duration belongs to RouteMission on the Pi. */
+.secondary.undo-delivery {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+/* Keep this warning visible in both layouts. It explains why dispatch is disabled during dry runs and after a timeout. */
+#drive-warning {
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
+  color: var(--accent-hover);
+  background: var(--gold-soft);
+  font-size: 13px;
+  font-weight: 600;
 }
 #notice {
   font-size: 11px;
@@ -465,9 +511,10 @@ h3 {
 .camera-panel {
   flex: 1;
 }
+/* The preview frame is 16:9. Contain preserves the full image when a different camera aspect ratio arrives. */
 .video {
   position: relative;
-  background: #09110d;
+  background: var(--camera-bg);
   aspect-ratio: 16/9;
 }
 .video img {
@@ -476,30 +523,32 @@ h3 {
   height: 100%;
   object-fit: contain;
 }
+/* Position the status badge relative to .video. Keep enough space for the camera blocked alert. */
 #camera-status {
   position: absolute;
   left: 12px;
   bottom: 10px;
   font-size: 9px;
-  background: #0c1412ce;
+  background: var(--panel);
   padding: 4px 7px;
   border-radius: 3px;
-  color: var(--lime);
+  color: var(--accent);
 }
 .camera-footer {
   display: flex;
   gap: 15px;
   padding: 12px 20px 0;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
 }
 .text-link {
   display: block;
   margin: 9px 20px 15px;
-  color: #b9cfb7;
-  text-decoration: none;
-  font-size: 10px;
+  color: var(--muted);
+  text-underline-offset: .2em;
+  font-size: 13px;
 }
+/* Safety, positioning and cellular cards. Test long fault messages when adjusting the column gap. */
 .telemetry-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -508,6 +557,9 @@ h3 {
 }
 .telemetry-row article {
   padding: 19px 22px;
+}
+.telemetry-row .section-symbol {
+  color: #d5f0cf;
 }
 .telemetry-row strong {
   display: block;
@@ -518,6 +570,7 @@ h3 {
 .telemetry-row p {
   font-size: 11px;
 }
+/* The activity list grows as events arrive. .event styles one row and its timestamp. */
 .activity {
   margin-top: 20px;
 }
@@ -533,7 +586,7 @@ h3 {
   padding: 10px 0;
 }
 .event small {
-  color: #718678;
+  color: var(--muted);
 }
 .section-intro {
   margin: 30px 0;
@@ -545,6 +598,7 @@ h3 {
 .section-intro p {
   max-width: 700px;
 }
+/* Component table. Allow horizontal scrolling on small screens so long part names stay readable. */
 .table-wrap {
   overflow: auto;
 }
@@ -574,46 +628,15 @@ td:nth-child(3) {
 .coverage {
   white-space: nowrap;
   font-size: 10px;
-  color: var(--lime);
+  color: var(--accent);
 }
 .coverage.approximate {
   color: var(--orange);
 }
 .coverage.physical {
-  color: #9aa99f;
+  color: var(--muted);
 }
-.fault-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-.fault-card {
-  padding: 24px;
-}
-.fault-card h3 {
-  font-size: 17px;
-}
-.fault-card p {
-  font-size: 12px;
-  min-height: 55px;
-}
-.fault-card button {
-  margin-top: 15px;
-}
-.fault-card.active {
-  border-color: #c49c58;
-}
-.fault-card.active button {
-  color: var(--orange);
-}
-.test-note {
-  margin-top: 24px;
-  padding: 24px;
-}
-.test-note p {
-  font-size: 12px;
-  max-width: 1000px;
-}
+/* JavaScript toggles this utility for tabs and actions. Keep it stronger than the panel display rules. */
 .hidden {
   display: none !important;
 }
@@ -622,7 +645,7 @@ footer {
   justify-content: space-between;
   gap: 40px;
   padding: 28px 0;
-  color: #788e7d;
+  color: var(--muted);
   font-size: 9px;
   border-top: 1px solid var(--line);
   margin-top: 35px;
@@ -634,75 +657,68 @@ footer span:last-child {
 footer a {
   color: var(--muted);
 }
-@media (min-width: 1450px) {
-  .map-canvas {
-    height: 710px;
-  }
-}
+/* At 950px the map moves above the controls. Keep this boundary paired with the 951px desktop rule in map-ui.css. */
 @media (max-width: 950px) {
   header {
     gap: 12px;
   }
-  .environment,
-  .version {
+  .environment {
     display: none;
   }
   .workspace {
     grid-template-columns: 1fr;
   }
+  .workspace[data-view="camera"] {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
   .mission-column {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .map-canvas {
-    height: 580px;
-  }
   .telemetry-row {
     gap: 10px;
   }
-  .fault-grid {
-    grid-template-columns: 1fr 1fr;
+}
+/* Camera view stacks at 800px. Change the order of the three quoted names to reorder the panels on narrow screens. */
+@media (max-width: 800px) {
+  .workspace[data-view="camera"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "camera" "map" "dispatch";
+    grid-template-rows: auto;
   }
 }
+/* Phone overrides. Test both views at 375px and 620px before changing button or title sizes. */
 @media (max-width: 620px) {
   header {
-    height: 75px;
-  }
-  .brand {
-    font-size: 16px;
-  }
-  .brand small {
-    font-size: 6px;
+    min-height: 66px;
+    height: auto;
   }
   .connection {
     font-size: 10px;
+    text-align: right;
   }
   h1 {
-    font-size: 28px;
+    font-size: clamp(1.5rem, 5.6vw, 2rem);
+  }
+  .page-heading p {
+    font-size: 13px;
+  }
+  .map-panel .panel-heading h2 {
+    font-size: clamp(15px, 4.1vw, 21px);
   }
   main {
     padding-top: 25px;
   }
-  nav {
-    gap: 16px;
-  }
-  .tab {
-    font-size: 11px;
+  .tab, .view-option {
+    font-size: 14px;
   }
   .mission-column,
-  .telemetry-row,
-  .fault-grid {
+  .telemetry-row {
     display: grid;
     grid-template-columns: 1fr;
   }
-  .map-canvas {
-    height: 560px;
-  }
-  .map-key {
-    gap: 10px;
-  }
   .map-footer {
-    font-size: 9px;
+    font-size: 12px;
   }
   footer {
     display: block;

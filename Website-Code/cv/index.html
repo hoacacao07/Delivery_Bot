@@ -4,27 +4,21 @@
 <html lang="en">
  <head>
   <meta charset="utf-8"/>
-  <meta name="color-scheme" content="dark"/>
-  <meta name="theme-color" content="#101619"/>
+  <meta name="color-scheme" content="light"/>
+  <meta name="theme-color" content="#006747"/>
   <meta content="width=device-width,initial-scale=1" name="viewport"/>
   <title>
-   Vision Lab · Live camera
+   Sase Autonomous Bot · Live camera
   </title>
+  <!-- Shared colors load first. Viewer-specific layout is in cv/styles.css. -->
+  <link href="/theme.css" rel="stylesheet"/>
   <link href="/styles.css" rel="stylesheet"/>
   <script defer="" src="/viewer.js">
   </script>
  </head>
  <body>
   <aside class="sidebar">
-   <a class="brand" href="#overview">
-    <span class="brand-mark">
-     ◉
-    </span>
-    VISION
-    <span class="brand-light">
-     LAB
-    </span>
-   </a>
+   <a class="brand" href="/">Sase Autonomous Bot</a>
    <p class="sidebar-caption">
     YOUR DETECTION PIPELINE
    </p>
@@ -92,6 +86,7 @@
      No video recording.
     </p>
    </div>
+   <span class="sase-logo"><img src="/sase-logo.png" alt="SASE" width="1500" height="563" /></span>
   </aside>
   <main id="overview">
    <header class="page-heading">
@@ -114,6 +109,7 @@
     </div>
    </header>
    <div class="live-grid">
+    <!-- Keep image and status IDs intact so viewer.js can update this panel. -->
     <section class="panel camera-panel" id="camera">
      <div class="panel-heading">
       <div>
@@ -150,6 +146,7 @@
       <span>Expand for a larger view · Esc to return</span>
      </div>
     </section>
+    <!-- Repeated detection cards are created in viewer.js. Edit .object-card in styles.css to change their appearance. -->
     <section class="panel objects-panel" id="objects">
      <div class="panel-heading">
       <div>
@@ -259,6 +256,7 @@
      </div>
     </div>
    </section>
+   <!-- This panel displays the data received from the Pi for troubleshooting. -->
    <section class="panel output-panel" id="output">
     <div class="panel-heading">
      <div>

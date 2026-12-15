@@ -25,7 +25,7 @@ class Website:
     """Presentation/transport only; the robot owns every motion decision."""
 
     def __init__(
-        self, robot_url, port=8890, preview=False, test_controls=False, camera_port=8879
+        self, robot_url, port=8890, preview=False, camera_port=8879
     ):
         """Connect through local SSH forwards rather than expose control publicly."""
         parsed = urllib.parse.urlsplit(robot_url)
@@ -43,23 +43,12 @@ class Website:
                 "robot_url must be a loopback HTTP API, e.g. http://127.0.0.1:8891"
             )
         self.robot_url = robot_url.rstrip("/")
-        self.port, self.preview, self.test_controls = port, preview, test_controls
+        self.port, self.preview = port, preview
         self.camera_port = camera_port
         self.token = secrets.token_urlsafe(24)
         self.closing = threading.Event()
         self.lock = threading.Lock()
         self.robot_session = None
-        self.faults = {
-            name: False
-            for name in (
-                "cellular_offline",
-                "gnss_lost",
-                "gnss_uncertain",
-                "esp_link_lost",
-                "camera_blocked",
-                "power_loss",
-            )
-        }
 
     def fetch_json(self, path):
         """Read only fixed robot endpoints with bounded size and timeout."""
@@ -90,16 +79,11 @@ class Website:
     def state(self):
         """Offline is an error, not a fabricated position or successful delivery."""
         if self.preview:
-            with self.lock:
-                faults = dict(self.faults)
             return dict(
                 ready=False,
                 preview=True,
-                simulation=True,
-                website_test_controls_allowed=self.test_controls,
                 control_snapshot_age_s=0,
                 connection_ok=False,
-                faults=faults,
                 mission=dict(
                     state="idle",
                     destination=None,
@@ -117,11 +101,7 @@ class Website:
                 performance={},
                 camera_health={},
             )
-        data = self.fetch_json("/api/state")
-        data["website_test_controls_allowed"] = (
-            self.test_controls and data.get("simulation") is True
-        )
-        return data
+        return self.fetch_json("/api/state")
 
     def command(self, value):
         """Forward an intentional command once; never replay a motion request."""
@@ -134,16 +114,10 @@ class Website:
         if self.preview:
             if action == "heartbeat":
                 return dict(accepted=True)
-            if action == "test_fault" and self.test_controls:
-                name, enabled = value.get("fault"), value.get("enabled")
-                if name not in self.faults or not isinstance(enabled, bool):
-                    raise ValueError("Invalid preview switch")
-                with self.lock:
-                    self.faults[name] = enabled
-                return dict(accepted=True)
             raise ValueError("Website preview only; no robot is connected")
-        if action == "test_fault" and not self.state()["website_test_controls_allowed"]:
-            raise ValueError("Test controls are unavailable on a physical robot")
+        # The website forwards delivery requests only. Test inputs belong to the simulator.
+        if action not in ("dispatch", "pause", "resume", "cancel", "undo_cancel", "heartbeat"):
+            raise ValueError("Unsupported delivery action")
         with self.lock:
             session = copy.deepcopy(self.robot_session)
         if not session:
@@ -220,7 +194,7 @@ def start_website(website):
                 ("Content-Length", str(len(body))),
                 (
                     "Content-Security-Policy",
-                    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
+                    "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
                 ),
                 ("X-VisionDetect-Service", "separate-website"),
             ]:
@@ -235,12 +209,29 @@ def start_website(website):
             """Serve UI locally; ask the robot only for observations and map data."""
             if self.headers.get("Host") != authority:
                 return self.reply(403, dict(error="Use the printed loopback address"))
-            path = urllib.parse.urlsplit(self.path).path
+            url = urllib.parse.urlsplit(self.path)
+            path = url.path
             try:
                 if path == "/api/session":
                     return self.reply(200, website.session())
                 if path == "/api/state":
                     return self.reply(200, website.state())
+                if path == "/api/route-preview":
+                    if website.preview:
+                        return self.reply(409, dict(error="Connect a robot to preview a route"))
+                    checkpoint = urllib.parse.parse_qs(url.query).get("checkpoint", [""])[0]
+                    if not checkpoint or len(checkpoint) > 100:
+                        return self.reply(400, dict(error="A checkpoint is required"))
+                    query = urllib.parse.urlencode(dict(checkpoint=checkpoint))
+                    try:
+                        return self.reply(200, website.fetch_json("/api/route-preview?" + query))
+                    except urllib.error.HTTPError as error:
+                        with error:
+                            if error.code == 409:
+                                return self.reply(409, json.load(error))
+                            if error.code == 404:
+                                return self.reply(503, dict(error="Update the robot software to preview routes"))
+                        raise
                 if path == "/api/map":
                     try:
                         data = (
@@ -272,19 +263,33 @@ def start_website(website):
                     "/": ("assets/index.html", "text/html; charset=utf-8"),
                     "/app.js": ("assets/app.js", "text/javascript; charset=utf-8"),
                     "/app.css": ("assets/app.css", "text/css; charset=utf-8"),
+                    "/theme.css": ("assets/theme.css", "text/css; charset=utf-8"),
+                    "/sase-logo.png": ("assets/sase-logo.png", "image/png"),
+                    "/map-ui.css": ("assets/map-ui.css", "text/css; charset=utf-8"),
+                    "/campus-map.js": ("assets/campus-map.js", "text/javascript; charset=utf-8"),
+                    "/map-display.json": ("assets/map-display.json", "application/json"),
+                    "/campus-local.geojson": ("assets/campus-local.geojson", "application/json"),
+                    "/vendor/leaflet.js": ("assets/vendor/leaflet/leaflet.js", "text/javascript; charset=utf-8"),
+                    "/vendor/leaflet.css": ("assets/vendor/leaflet/leaflet.css", "text/css; charset=utf-8"),
+                    "/vendor/inter/InterVariable.woff2": (
+                        "assets/vendor/inter/InterVariable.woff2",
+                        "font/woff2",
+                    ),
                     "/cv": ("cv/index.html", "text/html; charset=utf-8"),
                     "/styles.css": ("cv/styles.css", "text/css; charset=utf-8"),
                     "/viewer.js": ("cv/viewer.js", "text/javascript; charset=utf-8"),
                 }
-                if path == "/test-controls.js" and website.test_controls:
-                    assets[path] = (
-                        "test-controls.js",
-                        "text/javascript; charset=utf-8",
-                    )
                 if path not in assets:
                     return self.reply(404, dict(error="Not found"))
                 filename, kind = assets[path]
-                return self.reply(200, (ROOT / filename).read_bytes(), kind)
+                # JSON assets use the same JSON encoder as the API; do not
+                # pass raw bytes into json.dumps (map settings and GeoJSON).
+                payload = (
+                    json.loads((ROOT / filename).read_text(encoding="utf-8"))
+                    if kind == "application/json"
+                    else (ROOT / filename).read_bytes()
+                )
+                return self.reply(200, payload, kind)
             except (OSError, ValueError) as error:
                 return self.reply(
                     503,
@@ -340,14 +345,9 @@ def main():
     parser.add_argument(
         "--preview", action="store_true", help="Show UI only; no robot commands"
     )
-    parser.add_argument(
-        "--test-controls",
-        action="store_true",
-        help="Enable laptop-only test interface for simulation/preview",
-    )
     args = parser.parse_args()
     site = Website(
-        args.robot_url, args.port, args.preview, args.test_controls, args.camera_port
+        args.robot_url, args.port, args.preview, args.camera_port
     )
     server = start_website(site)
     print(

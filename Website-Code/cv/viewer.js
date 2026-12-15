@@ -211,7 +211,7 @@ async function refreshDetections() {
     setText('analysisTime', `${Math.round(frame.inference_ms)} ms`);
     if (element('streamRates')) setText('streamRates', frame.performance ? `${frame.performance.video_fps} video / ${frame.performance.detection_fps} detection FPS` : 'Per processed frame');
     setText('resolution', `${frame.image_width} × ${frame.image_height}`);
-    setText('cameraDetails', `${frame.source?.startsWith('webots') ? 'Webots camera' : 'Webcam'} · ${frame.image_width} × ${frame.image_height}`);
+    setText('cameraDetails', `Pi camera · ${frame.image_width} × ${frame.image_height}`);
     setText('classDetails', `${(frame.classes || []).length} outdoor categories`);
     setText('frameNumber', `Frame ${frame.frame_id.toLocaleString()}`);
     setText('lastUpdate', `Updated ${new Date(frame.timestamp_utc).toLocaleTimeString()}`);
@@ -238,7 +238,7 @@ async function refreshPreview() {
       next.src = `/frame.jpg?t=${Date.now()}`;
     });
     if (loaded && previewEnabled) {
-      // Match the delivered frame; Webots uses the native camera aspect ratio.
+      // Match the delivered frame; preserve the camera aspect ratio.
       // A CSS variable lets expanded mode choose a viewport-sized surface.
       element('cameraPreview').parentElement.style.setProperty(
         '--camera-aspect', `${next.naturalWidth} / ${next.naturalHeight}`);

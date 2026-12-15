@@ -1,0 +1,159 @@
+/* Map UI is project-authored; Leaflet's upstream CSS is separately licensed. */
+/* Main map height. The preferred size leaves 250px for other page content. Increase that allowance to shorten the map. Desktop flex sizing can stretch it further. */
+.map-canvas { height: clamp(540px, calc(100svh - 250px), 820px); isolation: isolate; }
+/* Fill extra room when delivery controls and the camera make the sidebar taller. */
+@media (min-width: 951px) {
+  .map-panel {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .map-panel .map-canvas { flex: 1 0 auto; }
+}
+/* Leaflet fills the map canvas. Hide the fallback drawing only after the interactive map is ready. */
+#interactive-map { position: absolute; inset: 0; z-index: 0; background: var(--map-ground); }
+.map-ready #campus-map { display: none; }
+/* Map options sit above the tiles. Keep their stacking order above the interactive map so the menu receives clicks. */
+.map-options {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+.map-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 9px 12px;
+  list-style: none;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--control-shadow);
+}
+.map-options summary::-webkit-details-marker { display: none; }
+/* This border forms the arrow. Its rotation follows the open state of the native details element. */
+.map-options summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+  transform: translateY(0) rotate(45deg);
+  transition: transform var(--menu-time) var(--menu-ease);
+}
+.map-options[open] summary::after { transform: translateY(3px) rotate(225deg); }
+.map-options summary:hover { background: var(--surface-hover); }
+.map-options[open] summary { background: var(--surface-hover); border-color: var(--accent); }
+/* Expanded menu layout. Change spacing here and button padding in .map-option below. */
+.map-toolbar {
+  position: absolute;
+  top: calc(100% + 7px);
+  /* Leave the map's zoom controls reachable while the menu is open. */
+  right: 42px;
+  display: grid;
+  gap: 3px;
+  width: 190px;
+  padding: 7px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: 0 10px 26px #00251885, inset 0 1px #ffffff13;
+  transform-origin: top right;
+}
+
+/* Keep the native disclosure and animate its panel where browsers support it. */
+@supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+  .map-options::details-content {
+    transition: content-visibility var(--menu-time) allow-discrete;
+  }
+  .map-toolbar {
+    opacity: 0;
+    transform: translateY(-7px) scale(.97);
+    pointer-events: none;
+    transition: opacity var(--menu-time) var(--menu-ease), transform var(--menu-time) var(--menu-ease);
+  }
+  .map-options[open] .map-toolbar {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+/* Fallback for browsers without animated disclosure support. Test opening with the keyboard as well as the mouse. */
+@supports not (selector(details::details-content) and (transition-behavior: allow-discrete)) {
+  .map-options[open] .map-toolbar { animation: map-menu-enter var(--menu-time) var(--menu-ease) both; }
+}
+@keyframes map-menu-enter {
+  from { opacity: 0; transform: translateY(-7px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.map-option {
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+.map-option:hover { background: var(--surface-hover); }
+.map-option.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.map-feedback {
+  margin: 3px 0 0;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--rule-light);
+  font-size: 11px;
+}
+.map-feedback.warning { color: var(--usf-sand); }
+/* Zoom controls and attribution. Override Leaflet here so replacing the vendor files preserves team styling. Keep credits visible. */
+.leaflet-container { font-family: var(--font); font-size: 14px; }
+.leaflet-container a { color: #304b41; }
+.leaflet-container .leaflet-control-attribution { background: #efe2c2f5; color: var(--map-label); font-size: 11px; padding: 2px 6px; }
+.leaflet-bar { border: 1px solid var(--line) !important; border-radius: var(--radius-control); overflow: hidden; box-shadow: var(--card-shadow) !important; }
+.leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
+.leaflet-bar a:hover { background: var(--surface-hover); color: var(--text); }
+.leaflet-bar a:focus-visible { outline-offset: -3px; }
+.leaflet-bar a.leaflet-disabled { background: var(--panel); color: var(--muted); }
+.checkpoint-pin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 5px; transform: rotate(-45deg); background: var(--walkways); border: 2px solid #fff; color: transparent; box-shadow: 0 2px 8px #0008; font-size: 0; }
+.checkpoint-marker::after { content: attr(title); display: none; }
+.checkpoint-marker { background: none; border: none; }
+.checkpoint-marker .checkpoint-pin { transform: none; border-radius: 50% 50% 50% 10%; color: var(--pin-ink); font-size: 14px; font-weight: 800; }
+.checkpoint-marker:hover .checkpoint-pin, .checkpoint-marker.selected .checkpoint-pin { background: var(--checkpoint); border-color: var(--usf-gold); box-shadow: 0 0 0 5px #446b5740, 0 3px 12px #0006; }
+/* Expo letters use this 24px circle. Match iconSize in campus-map.js and put iconAnchor at half the width and height. */
+.expo-checkpoint-pin { display: grid; place-items: center; width: 24px; height: 24px; background: var(--checkpoint); border: 2px solid var(--usf-sand); border-radius: 50%; color: var(--pin-ink); font-size: 12px; font-weight: 800; box-shadow: 0 2px 5px #0009; }
+.expo-checkpoint-pin { transition: scale var(--control-time), border-color var(--control-time); }
+.expo-checkpoint-marker:active .expo-checkpoint-pin { scale: .92; }
+@media (prefers-reduced-motion: reduce) {
+  .expo-checkpoint-marker:active .expo-checkpoint-pin { scale: none; }
+  .stop circle { transition: none; }
+}
+.expo-checkpoint-marker:focus-visible, .expo-checkpoint-marker:hover .expo-checkpoint-pin { outline: 2px solid var(--text); }
+/* The robot marker uses a separate 36px icon with an 18px center anchor in campus-map.js. */
+.robot-pin { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); color: var(--accent); font-weight: 800; box-shadow: 0 0 0 7px #446b5733; }
+.leaflet-tooltip { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 15px #0003; padding: 8px 11px; font-size: 13px; }
+.leaflet-tooltip-top:before { border-top-color: var(--line); }
+/* The text shadow creates a light outline around campus labels. Adjust --map-label-halo in theme.css. */
+.leaflet-tooltip.campus-label { white-space: normal; width: 100px; text-align: center; background: transparent; border: none; box-shadow: none; color: var(--map-label); font-size: 10px; line-height: 1.2; text-shadow: 0 0 3px var(--map-label-halo), 0 1px 2px var(--map-label-halo); padding: 0; }
+.leaflet-tooltip.campus-label:before { display: none; }
+.map-footer { font-size: 13px; }
+.map-footer { flex-wrap: wrap; }
+/* Smaller screens use their own height limits. The camera layout below overrides these for the inset map. */
+@media (max-width: 950px) { .map-canvas { height: clamp(440px, 65svh, 610px); } }
+@media (max-width: 620px) {
+  .map-canvas { height: clamp(390px, 63svh, 500px); }
+}
+/* Camera view inset. Change the 255px minimum, 36svh preferred height and 330px maximum here. */
+.workspace[data-view="camera"] .map-canvas {
+  height: clamp(255px, 36svh, 330px);
+  flex: none;
+  margin-bottom: 10px;
+}
+.workspace[data-view="camera"] .map-panel .panel-heading { padding: 12px 14px; }
+.workspace[data-view="camera"] .map-panel .panel-heading h2 { font-size: 16px; margin: 0; }
+.workspace[data-view="camera"] .map-panel .section-symbol { display: none; }
+.workspace[data-view="camera"] .map-footer { display: none; }

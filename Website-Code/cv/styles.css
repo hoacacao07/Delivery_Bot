@@ -1,17 +1,13 @@
 /* Local project layout/theme; no external CSS framework. See docs/CODE_SOURCES.md. */
 /* VIEWER STYLES — change colors and spacing here, not in Python. */
+/* Detailed viewer at /cv. These aliases inherit the shared theme. For layout edits also check the final overrides near the end of this file. */
 :root {
-  color-scheme: dark;
   /* Shared dark surfaces: retain camera pixels and category colours. */
-  --paper: #101619;
-  --white: #192226;
-  --ink: #e6eeeb;
-  --muted: #a5b5b1;
-  --line: #30403e;
-  --accent: #8ad9be;
-  --accent-soft: #243c34;
-  --sidebar: #111d20;
-  --radius: 16px
+  --paper: var(--bg);
+  --card: var(--panel);
+  --ink: var(--text);
+  --sidebar: var(--panel);
+  --radius: var(--radius-card)
 }
 
 * {
@@ -27,7 +23,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: Segoe UI, Arial, sans-serif;
+  font-family: var(--font);
   font-size: 14px;
   line-height: 1.55
 }
@@ -37,12 +33,13 @@ a {
   text-decoration: none
 }
 
+/* Base navigation styles. The later camera-first rules turn this sidebar into a horizontal bar. */
 .sidebar {
   position: fixed;
   width: 236px;
   inset: 0 auto 0 0;
   background: var(--sidebar);
-  color: #e4eeeb;
+  color: var(--text);
   padding: 35px 24px;
   display: flex;
   flex-direction: column
@@ -59,19 +56,19 @@ a {
 
 .brand-light {
   font-weight: 350;
-  color: #a3c5bb;
+  color: var(--accent);
   margin-left: -5px
 }
 
 .brand-mark {
-  color: #9cceae;
+  color: var(--accent);
   font-size: 29px
 }
 
 .sidebar-caption {
   font-size: 10px;
   letter-spacing: 1.8px;
-  color: #96b0ac;
+  color: var(--muted);
   margin: 46px 0 21px
 }
 
@@ -85,13 +82,13 @@ a {
 }
 
 .stage:hover {
-  background: #254341
+  background: var(--surface-hover)
 }
 
 .stage-number {
   font-size: 11px;
-  color: #9bc5b6;
-  border: 1px solid #3b5953;
+  color: var(--accent);
+  border: 1px solid var(--line);
   border-radius: 7px;
   height: 28px;
   width: 28px;
@@ -108,7 +105,7 @@ a {
 .stage small {
   display: block;
   font-size: 11px;
-  color: #9cb5b1;
+  color: var(--muted);
   margin-top: 3px
 }
 
@@ -118,7 +115,7 @@ a {
 }
 
 .sidebar-bottom p {
-  color: #96b0ac;
+  color: var(--muted);
   font-size: 11px;
   margin: 8px 0 0 14px
 }
@@ -128,7 +125,7 @@ a {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #a8d7b4;
+  background: var(--accent);
   margin-right: 5px
 }
 
@@ -172,9 +169,10 @@ h1 span {
   font-size: 13px
 }
 
+/* Connection indicator. Preserve the disconnected state so missing data is easy to recognize. */
 .status {
-  border: 1px solid #355348;
-  background: #20392f;
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--accent);
   padding: 8px 12px;
   border-radius: 30px;
@@ -193,11 +191,12 @@ h1 span {
 }
 
 .status.disconnected {
-  background: #382b23;
-  border-color: #66503e;
-  color: #edb389
+  background: #f8f0e5;
+  border-color: #ba9b71;
+  color: #754a2e
 }
 
+/* Readout tiles. The later .metric rules adjust the padding and number size. */
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -206,7 +205,7 @@ h1 span {
 }
 
 .metric {
-  background: var(--white);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 18px 20px
@@ -239,7 +238,7 @@ h1 span {
 }
 
 .panel {
-  background: var(--white);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden
@@ -272,13 +271,14 @@ h2 {
   color: var(--muted)
 }
 
+/* Image container. The viewer sets --camera-aspect from the incoming frame. Keep the full image visible. */
 .camera-surface {
-  background: #18282a;
+  background: var(--camera-bg);
   position: relative;
   aspect-ratio: 4/3;
   display: grid;
   place-items: center;
-  color: #afc1bc
+  color: var(--muted)
 }
 
 .camera-surface img {
@@ -301,9 +301,9 @@ h2 {
   position: absolute;
   left: 14px;
   bottom: 14px;
-  background: #112729cf;
-  color: #d0e1db;
-  border: 1px solid #72958d66;
+  background: var(--overlay);
+  color: var(--text);
+  border: 1px solid var(--rule-light);
   border-radius: 5px;
   padding: 4px 8px;
   font-size: 8px;
@@ -329,7 +329,7 @@ kbd {
 .legend-dot {
   display: inline-block;
   border-radius: 50%;
-  background: #559a84;
+  background: var(--accent);
   width: 6px;
   height: 6px;
   margin-right: 4px
@@ -359,13 +359,14 @@ kbd {
 }
 
 .class-counts span {
-  background: #23312f;
+  background: var(--surface);
   padding: 4px 8px;
   border-radius: 5px;
   font-size: 10px;
-  color: #b6ccc3
+  color: var(--muted)
 }
 
+/* Scrollable list of detections. The final .detection-cards rule sets the effective height limits. */
 .detection-cards {
   padding: 15px 20px;
   flex: 1;
@@ -388,7 +389,7 @@ kbd {
 
 .empty-state>span {
   font-size: 38px;
-  color: #94b9a7;
+  color: var(--muted);
   font-weight: 200
 }
 
@@ -405,6 +406,7 @@ kbd {
   margin: 0
 }
 
+/* One detection card. The viewer generates these elements in viewer.js. Keep its class names in sync if you rename selectors. */
 .object-card {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -509,10 +511,10 @@ kbd {
 }
 
 .notice {
-  background: #332c20;
-  border-left: 2px solid #d1af71;
+  background: #f9f3e4;
+  border-left: 2px solid #9a763e;
   padding: 10px 12px;
-  color: #e7ce9b;
+  color: #624316;
   font-size: 10px;
   margin-top: 14px
 }
@@ -546,14 +548,15 @@ kbd {
   padding: 12px 15px;
   cursor: pointer;
   font-size: 12px;
-  color: #b2cec4
+  color: var(--muted)
 }
 
+/* Diagnostic JSON. Keep long lines inside the panel so they cannot widen the page. */
 .output-panel pre {
   padding: 18px;
   margin: 0;
-  background: #142b2c;
-  color: #cae3d9;
+  background: var(--camera-bg);
+  color: var(--text);
   font-size: 11px;
   max-height: 320px;
   overflow: auto;
@@ -582,6 +585,7 @@ kbd {
   letter-spacing: 0
 }
 
+/* Base breakpoints. Check the later 1000px, 760px and 600px rules too when adjusting compact layouts. */
 @media(min-width:1500px) {
   main {
     padding: 48px 55px
@@ -753,6 +757,8 @@ kbd {
    Keep the full field of view with object-fit: contain, including other cameras. */
 .sidebar { position: relative; inset: auto; width: auto; padding: 10px 24px; flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
 .sidebar nav { display: flex; gap: 12px; }
+.sidebar { border-bottom: 1px solid var(--line); }
+.sidebar .brand { font-size: clamp(1.25rem, 2.2vw, 1.8rem); font-weight: 700; letter-spacing: -.025em; }
 .sidebar .stage { margin: 0; padding: 7px 10px; align-items: center; }
 .sidebar .stage-number { margin: 0; }
 .sidebar .stage small, .sidebar-caption, .sidebar-bottom { display: none; }
@@ -761,6 +767,7 @@ main { margin: 0 auto; max-width: 1800px; padding: 18px 24px 25px; }
 .page-heading h1 { font-size: 28px; letter-spacing: -0.8px; }
 .eyebrow { margin-bottom: 3px; }
 .subtitle { display: none; }
+/* This intermediate layout is overridden by the final single-column .live-grid. Edit that last rule to move the detection panel. */
 .live-grid { grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
 .panel-heading { padding: 12px 18px; }
 .camera-surface { aspect-ratio: var(--camera-aspect, 16 / 9); overflow: hidden; }
@@ -771,10 +778,10 @@ main { margin: 0 auto; max-width: 1800px; padding: 18px 24px 25px; }
 .camera-actions button {
   font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
   background: var(--accent-soft); color: var(--accent);
-  border: 1px solid #3c5b50; border-radius: 8px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px;
+  box-shadow: var(--control-shadow);
 }
-.camera-actions button:hover { background: #304e41; }
-.camera-actions button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.camera-actions button:hover { background: var(--surface-hover); }
 .objects-panel { max-height: 680px; }
 .detection-cards { min-height: 150px; max-height: 430px; padding: 12px; }
 .class-counts { padding: 0 14px 10px; }
@@ -813,32 +820,36 @@ body.camera-focused .camera-surface { aspect-ratio: auto; height: calc(100dvh - 
 
 
 /* Movement is HTML telemetry, separate from the camera and wheel command. */
-.robot-status { display: flex; align-items: center; gap: 24px; padding: 10px 18px; background: #172528; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.robot-status { display: flex; align-items: center; gap: 24px; padding: 10px 18px; background: var(--camera-bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .robot-movement { min-width: 145px; }
 .robot-movement > span { display: block; font-size: 10px; color: var(--muted); }
-.robot-movement strong { font-size: 17px; line-height: 1.5; color: #b7c7c2; }
-.robot-status-detail { display: flex; flex-wrap: wrap; gap: 3px 18px; font-size: 11px; color: #b3c6c0; }
+.robot-movement strong { font-size: 17px; line-height: 1.5; color: var(--muted); }
+.robot-status-detail { display: flex; flex-wrap: wrap; gap: 3px 18px; font-size: 11px; color: var(--muted); }
 .robot-status-detail #robotReason { flex-basis: 100%; }
-.robot-status[data-motion="moving"] .robot-movement strong { color: #8bdfac; }
-.robot-status[data-motion="stopped"] .robot-movement strong { color: #ffa4a4; }
+/* Movement text uses data-motion on the status strip. Keep its colors distinct from object category borders. */
+.robot-status[data-motion="moving"] .robot-movement strong { color: #a1dfb3; }
+.robot-status[data-motion="stopped"] .robot-movement strong { color: #ffb4a9; }
 .robot-status[data-motion="braking"] .robot-movement strong,
-.robot-status[data-motion="starting"] .robot-movement strong { color: #f0ce83; }
+.robot-status[data-motion="starting"] .robot-movement strong { color: var(--usf-gold); }
+/* Final expanded image height. The 210px allowance leaves room for controls and wheel telemetry. */
 body.camera-focused .camera-surface { height: calc(100dvh - 210px); }
 @media(max-width: 600px) { .robot-status { gap: 10px; align-items: flex-start; } .robot-movement { min-width: 115px; } .robot-movement strong { font-size: 15px; } }
 
 /* Native controls, scrollbars and keyboard focus follow the page theme. */
-html { scrollbar-color: #52655f #111b1e; }
-::selection { background: #365f50; color: #ffffff; }
+html { scrollbar-color: var(--line) var(--bg); }
+::selection { background: var(--surface-hover); color: var(--text); }
 
 /* Camera-only POV; all observations and robot telemetry sit below it. */
+/* Edit this grid for the normal viewer layout. The camera occupies one full row and object cards follow below. */
 .live-grid { grid-template-columns: minmax(0, 1fr); }
 .objects-panel { max-height: none; }
 .detection-cards { max-height: 500px; min-height: 100px; }
+/* Card columns wrap automatically. Increase 230px for wider cards or reduce it to fit more cards per row. */
 .mobility-section { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 10px; }
 .mobility-heading { grid-column: 1 / -1; }
 .object-card { margin: 0; }
 .object-card .object-distance { font-size: 18px; }
 body.camera-focused .objects-panel { display: flex; }
-.navigation-note { font-size: 11px; color: #b9d4cc; margin: 7px 0; }
+.navigation-note { font-size: 11px; color: var(--muted); margin: 7px 0; }
 .object-card[data-navigation-risk="stop_zone"] .navigation-note,
-.object-card[data-navigation-risk="predicted_path_collision"] .navigation-note { color: #ffa4a4; }
+.object-card[data-navigation-risk="predicted_path_collision"] .navigation-note { color: #ffb4a9; }

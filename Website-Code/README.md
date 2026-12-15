@@ -1,86 +1,92 @@
-# Website-Code — run on the laptop
+# VisionDetect website
 
-This is an independent project. It contains the map, checkpoint selection,
-delivery buttons, live-view pages and their small laptop web server. It does not
-import or run the Pi detector, navigation, ESP32 firmware, sensors or Webots.
-Do not install this folder on the Pi.
+[Team styling guide](STYLE_GUIDE.md) covers colors, layout, maps, the camera viewer and preview instructions.
 
-The two programs communicate like this:
+Run this folder on your laptop. It hosts the map, delivery controls, and camera
+viewer. The separately installed Raspberry Pi program supplies camera and robot
+data. The ESP32 handles the sensors and wheel motors.
 
-```text
-Laptop browser → Laptop website → Pi command/status API → Pi navigation → ESP32
-Laptop browser ← Laptop website ← Pi JSON/JPEG observations ← Pi camera/CV
-```
+## 1. Open the site on your laptop
 
-The Pi remains in charge of route planning and safety. The website sends named
-checkpoint requests and pause/resume/cancel messages. It never sends raw wheel
-speeds and cannot override an emergency stop.
+1. Extract the website archive and open the **Website-Code** folder.
+2. Install Python 3. The website uses only the Python standard library.
+3. On Windows, double-click **Start Website.cmd**, or open a terminal in this
+   folder and run the command below. Use Python 3 on macOS or Linux.
 
-## Start
+       py -3 server.py
 
-Install Python 3. No pip packages or JavaScript build tools are needed.
-From this folder run:
+4. Leave that terminal open. In your browser, open <http://127.0.0.1:8890>.
+   Stop the server with **Ctrl+C** in its terminal. Reload an existing browser
+   tab after updating the files.
 
-```text
-python server.py
-```
+To see the map without a robot, add **--preview** to the command. You can
+select checkpoints and explore the layout while delivery controls stay disabled.
 
-Or double-click **Start Website.cmd** on Windows. Open
-**http://127.0.0.1:8890**. The detailed camera page is **/cv** on that same website.
-Edit `website.json` for the local forwarded robot API address and camera port.
-If the robot is disconnected, controls stay disabled; no movement is fabricated.
 
-For the real Pi, first start its separately installed `delivery_robot.py` and
-forward its two data ports from a laptop terminal:
+## 2. View the Pi camera
 
-```text
-ssh -L 8891:127.0.0.1:8891 -L 8879:127.0.0.1:8879 YOUR_PI_USERNAME@PI_ADDRESS
-```
+1. Follow **Pi-Robot-Code/README.md** to restore the prepared CV model,
+   set up Python, and run **bash pi/start_cv.sh** on the Pi.
+2. Open a second terminal on the laptop. Replace the username and address with
+   those of your Pi, then keep this SSH tunnel open.
 
-The Pi's default command/status API is **8891**, and its CV JSON/JPEG API is
-**8879**. These are data endpoints, not websites. The laptop website on **8890**
-serves every HTML/CSS/JavaScript file and bridges the data. The SSH connection
-also supplies authentication across the network. Do not expose the prototype
-API publicly. LTE networking/VPN details depend on the SIM/carrier.
+       ssh -N -L 8879:127.0.0.1:8879 YOUR_PI_USERNAME@PI_ADDRESS
 
-For CV-only testing, run the Pi camera/CV entry point instead, forward 8879,
-then open **http://127.0.0.1:8890/cv**. Delivery controls remain unavailable.
+3. Open <http://127.0.0.1:8890/cv>. The Pi runs detection and supplies the camera
+   frames and labels. The laptop displays them.
 
-## Website-only preview
+If port 8890 is in use, close the old website instance or add **--port 8892**
+and open that port in your browser. If the camera is disconnected, check the
+Pi camera program and SSH tunnel. Stop the CV-only program before starting
+the integrated robot process, since both use the Pi camera.
 
-```text
-python server.py --preview --test-controls
-```
+## 3. Connect to the integrated robot
 
-This displays the interface and draft map without any connected robot. Delivery
-commands are rejected. It is labelled as a preview. Test switches are laptop
-fixtures, available only in preview or when connected to a simulation API with
-`--test-controls`. They are rejected for a physical Pi.
+1. Use the matching Pi and ESP32 update. Set up the serial ports and follow
+   **Pi-Robot-Code/docs/DELIVERY_APP.md**.
+2. Run **bash pi/start_delivery.sh** on the Pi for a motor-disabled check.
+3. Replace the CV-only tunnel with the following tunnel for both data ports.
 
-## Webots connection
+       ssh -N -L 8891:127.0.0.1:8891 -L 8879:127.0.0.1:8879 YOUR_PI_USERNAME@PI_ADDRESS
 
-The separate robot test project supplies its API at 8891 and camera at 8881.
-Run this website with `--test-controls` to connect to that simulated robot.
-The external robot test launcher can start the website as a separate process;
-the Pi program never imports, hosts or starts it. Closing the website does not
-close Webots; missing app heartbeats safely hold the robot.
+4. Open or reload <http://127.0.0.1:8890>. A dry run allows route previews
+   with a reliable position but keeps **Send robot** disabled. Complete the
+   Pi guide's calibration and readiness checks before enabling motors.
+5. In a supervised drive session, select a checkpoint, check the route and
+   ETA, then click **Send robot**. A failed preview blocks dispatch. If the
+   session expires, check the robot in person before restarting the controller.
 
-The map uses the user's 11-stop drawing. `preview-map.json` is a presentation
-fallback only. Actual routes and waypoint decisions belong to the robot's map
-and navigation code. Real GPS calibration is still required before deployment.
-The light green highlight shows only the current mission's remaining route,
-starting at the robot. Travelled sections disappear, and arrival/cancellation
-clears the highlight. The red approved path network remains visible.
+Click **Cancel delivery** once to stop a delivery. The same button counts down
+from ten seconds and resumes the original delivery if clicked in time. When
+the countdown ends, the robot routes to the nearest checkpoint along the approved paths. A new
+checkpoint request can redirect it on the way back. Keep the website open so
+the robot continues to receive its app heartbeat. The heartbeat depends on a
+fresh status update successfully displayed on the page. A connection can
+recover and allow an existing mission to resume. A network interruption is
+not a way to cancel a delivery. Keep the physical stop accessible.
 
-## Editing and credits
+## Map and design
 
-- `assets/index.html`: layout; `assets/app.css`: appearance.
-- `assets/app.js`: display, selection and requests to the laptop server.
-- `server.py`: static hosting and a fixed, local API/data bridge.
-- `cv/`: separate detailed camera-view presentation.
-- `test-controls.js`: optional simulation-only input switches.
-- `website.json`: editable host/port settings.
+- Under **Mission control**, switch between **Map view** and **Camera view**.
+  Camera view enlarges the live feed and keeps the interactive map to its right
+  on wide screens. On narrow screens the map sits below the feed.
 
-See CODE_WALKTHROUGH.md for the request/data flow, display behavior and editing
-instructions. See CREDITS.md and LICENSE for provenance. No pretrained model, firmware or Python environment
-is included in the website package; none is needed by the website.
+- The Expo map uses bundled Leaflet and OpenStreetMap. **Local campus** works
+  without internet tiles. Use **Street map**, **Fit Expo area**, or **Follow robot**
+  to move around the map.
+- Choose a checkpoint to see the fastest planned route as a dashed red line
+  and an estimated travel time in minutes. Select **Send robot** to confirm.
+  The estimate includes expected driving and turns. Stops can extend it.
+- The solid red line shows the route ahead once the robot accepts a delivery. It
+  stays visible during turns and temporary stops, shortens as the robot moves,
+  and clears at arrival or when cancellation starts. A planned return to a
+  checkpoint gets its own red line.
+  **Est. Arrival** is based on recent driving speed.
+- The ten stop markers and path overlay are in **assets/map-display.json**.
+  Survey the physical route and keep the physical and displayed geometry aligned.
+  The robot marker uses the same projection as the route. The GNSS panel
+  separately shows raw modem coordinates. A faded marker is the last reliable
+  position. The local campus overlay is an approximate alignment.
+- Edit shared colors and fonts in **assets/theme.css**,
+  and dashboard layout in **assets/index.html**.
+  See [the code walkthrough](CODE_WALKTHROUGH.md) and [source credits](CREDITS.md).

@@ -1,0 +1,119 @@
+/* Shared visual theme. Keep basemap colors separate from delivery controls. */
+/* Start here for both pages. The font is bundled locally. If you replace it, update the family below and --font together. */
+@font-face {
+  font-family: Inter;
+  src: url("/vendor/inter/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --font: Inter, system-ui, sans-serif;
+  /* USF's primary palette and darker green surfaces for the dashboard. */
+  /* Changing --usf-green also changes the stop pins. The page background has its own setting, --bg. */
+  --usf-green: #006747;
+  --usf-gold: #cfc493;
+  --usf-sand: #edebd1;
+  /* Page, card, and border colors in that order. Check --text and --muted against both surfaces. */
+  --bg: #005432;
+  --panel: #073e2c;
+  --line: #5f8d78;
+  --rule-light: #356b56;
+  --muted: #c5d9cc;
+  --text: #f7fbf7;
+  /* Primary button fill, label and hover fill. Check the label on both the normal and hover backgrounds. */
+  --accent: var(--usf-gold);
+  --accent-ink: #073a28;
+  --accent-hover: var(--usf-sand);
+  /* Secondary controls use --surface. The empty space around video uses --camera-bg. */
+  --surface: #11543d;
+  --surface-hover: #1b624a;
+  --camera-bg: #092f24;
+  --accent-soft: #205941;
+  --gold-soft: #374a32;
+  --overlay: #073e2cf5;
+  --pin-ink: #fff;
+  /* Larger radii round the corners more. Change the two values separately for panels and buttons. */
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --card-shadow: 0 3px 12px #0025184d;
+  --control-shadow: 0 2px 4px #00251940, inset 0 1px #ffffff15;
+  /* Durations are in milliseconds. Keep the reduced-motion override below when changing animation speed. */
+  --control-time: 150ms;
+  --menu-time: 210ms;
+  --menu-ease: cubic-bezier(.2, .75, .25, 1);
+  /* Campus cartography: sage terrain, sandstone buildings, and pale paths. */
+  /* These colors paint Local campus. Street map tiles have their own colors. Reload the page after editing because Leaflet reads colors at startup. */
+  --map-ground: #c6cbaa;
+  --map-building: #c1aa8c;
+  --map-building-edge: #87745e;
+  --map-green: #8fb48d;
+  --map-green-edge: #789c76;
+  --map-road: #e6d5ac;
+  --map-path: #7d806b;
+  --map-label: #322e24;
+  --map-label-halo: #efdfb9;
+  --map-walkway-edge: #f0dfb6;
+  --walkways: #37654d;
+  --checkpoint: var(--usf-green);
+  /* The same color draws the dashed preview and solid remaining route. Change the line weight in campus-map.js. */
+  --route: #a71f2b;
+  /* These two swatches match the camera's existing detection overlays. */
+  --cyan: #1680ac;
+  --orange: #a76019;
+}
+
+/* Shared feedback for the dashboard, map controls, and detailed camera view. */
+:is(button, .map-options summary, .leaflet-bar a) {
+  touch-action: manipulation;
+  transition: background-color var(--control-time), border-color var(--control-time),
+    color var(--control-time), box-shadow var(--control-time),
+    translate var(--control-time), scale var(--control-time);
+}
+:is(button, .map-options summary, .leaflet-bar a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(button:not(:disabled), .map-options summary):hover {
+    translate: 0 -1px;
+  }
+}
+:is(button:not(:disabled), .map-options summary, .leaflet-bar a:not(.leaflet-disabled)):active {
+  translate: 0 1px;
+  scale: .98;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --control-time: 0ms;
+    --menu-time: 0ms;
+  }
+  :is(button, .map-options summary, .leaflet-bar a) {
+    translate: none !important;
+    scale: none !important;
+  }
+}
+
+/* Logo frame size uses minimum, preferred and maximum widths. Adjust the image transform below only if the artwork looks off center. */
+.sase-logo {
+  position: relative;
+  display: block;
+  flex: none;
+  width: clamp(84px, 12vw, 144px);
+  height: clamp(30px, 4vw, 43px);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--usf-sand);
+}
+.sase-logo img {
+  position: absolute;
+  width: 110%;
+  height: auto;
+  max-width: none;
+  top: 50%;
+  left: 50%;
+  /* The original PNG has extra transparent canvas above the artwork. */
+  transform: translate(-48%, -58%);
+}

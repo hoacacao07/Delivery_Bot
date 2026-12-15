@@ -11,12 +11,12 @@ any editor; no build tool, detector weights or firmware is needed here.
 | `server.py` | Local web hosting and a bounded bridge to the Pi APIs | Connection/error handling; allowed endpoints |
 | `website.json` | Laptop port and forwarded Pi API/camera addresses | Change ports to match your SSH forwards |
 | `assets/index.html` | Map, buttons, status panels and camera layout | Labels and panel arrangement |
-| `assets/app.css` | Dark theme, sizing and responsive layout | Colours, typography and spacing |
+| `assets/theme.css`, `assets/app.css` | Shared theme and responsive dashboard layout | Colours, typography and spacing |
 | `assets/app.js` | Read snapshots, draw the map, send intentional button requests | Status formatting and presentation |
-| `assets/parts.json` | Description of the fixed 19 component types | Explanations; not a physical wiring configuration |
+| `assets/campus-map.js`, `assets/map-ui.css` | Leaflet display adapter and map controls | Overlay styling, map dropdown and zoom limit |
+| `assets/parts.json` | Component coverage descriptions | Explanations; not a physical wiring configuration |
 | `preview-map.json` | Draft map for website-only preview | Preview artwork; not the robot's authoritative route map |
 | `cv/index.html`, `cv/styles.css`, `cv/viewer.js` | Detailed camera view and observation cards | Display layout; calculations remain on the Pi |
-| `test-controls.js` | Optional test-condition switches for a separate simulation | Test presentation only; physical robot rejects these commands |
 | `Start Website.cmd` | Windows convenience launcher | Normally no edits required |
 | `CREDITS.md`, `LICENSE` | Source references and existing project licence | Preserve and extend when adding third-party work |
 
@@ -25,9 +25,9 @@ any editor; no build tool, detector weights or firmware is needed here.
 1. `init()` loads `/api/map` and `/api/session` from the laptop server. The map
    comes from the connected Pi. The browser receives a laptop session token,
    not the Pi's private command token.
-2. `choose()` highlights a checkpoint. Selection alone sends no movement request.
-3. `command()` creates a unique request ID for a deliberate dispatch, pause,
-   resume or cancel click. `post()` includes a synchronized timestamp.
+2. `selectCheckpoint()` highlights a checkpoint. Selection alone sends no movement request.
+3. `command()` creates a unique request ID for a deliberate dispatch, cancel,
+   or resume click. `post()` includes a synchronized timestamp.
 4. `Website.command()` forwards the request to the configured local Pi API.
    The Pi validates freshness, mission state and localization, plans the route,
    and applies safety checks before communicating with the ESP32.
@@ -42,18 +42,20 @@ The camera image is fetched independently, one image request at a time. Browser
 refresh frequency does not increase detector inference FPS. Camera/CV calculations
 and JPEG encoding run on the Pi; the website displays their results.
 
-## What the green line means
+## Red route and arrival estimate
 
-The Pi sends the complete planned polyline in `mission.route_pixels`, its next
-target in `mission.waypoint_index`, and current localized position in
-`mission.pose.pixel`. `remainingRoutePath()` combines the current position with
-only the upcoming vertices. It replaces the existing SVG path on every update.
-It does not store a travel history or choose a nearest segment at a crossing.
+Checkpoint selection makes a read-only request to `/api/route-preview`.
+The Pi uses its normal dispatch planner to compare travel time, including
+turns, and sends back the proposed path. The website draws it as a dashed red
+line and shows the ETA in minutes. A separate **Send robot** click is required.
 
-As the robot moves, completed sections disappear. A paused mission keeps its
-remaining route visible. Arrival, cancellation, idle state or missing route/pose
-data clears the highlight. The red lines are the fixed approved path network.
-Changing the display never changes the robot's actual route or control policy.
+The Pi sends the route in mission.route_pixels, its next vertex in
+mission.waypoint_index, and the localized position in mission.pose.pixel.
+The browser projects that position onto the current segment and draws
+only the remaining vertices. The map preserves the line when zooming.
+The teal lines show mapped walkways. The red line shows the rest of the active
+route, including during turns and temporary stops. The arrival estimate uses
+recent wheel speed and remaining distance to approximate travel time.
 
 ## Reading telemetry correctly
 
@@ -67,7 +69,6 @@ Changing the display never changes the robot's actual route or control policy.
   action. Stale or disconnected data disables dispatch; the Pi repeats its own
   checks independently of browser controls.
 - Website-only preview never fabricates a moving robot or accepts deliveries.
-  Test switches appear only when explicitly enabled for supported test modes.
 - The component coverage page describes software/simulation checks, not a claim
   that the physical parts have been calibrated or validated on this robot.
 
@@ -88,8 +89,7 @@ the Waveshare modem directly. See the Pi handoff guide for hardware calibration.
 
 Run `python server.py --help`, then `python server.py --preview` and open
 `http://127.0.0.1:8890`. Check layout, checkpoint selection and offline labels.
-The preview cannot validate motors, navigation or detection. For those, connect
-the separate test project or the calibrated physical robot using README.md.
+Connect the Pi using README.md to see live camera and robot telemetry.
 The development repository includes API/separation and remaining-route regression
 tests; development tests are deliberately not part of this small website ZIP.
 
