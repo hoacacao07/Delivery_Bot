@@ -12,6 +12,50 @@ const EXPO_OVERVIEW = {
 };
 const EXTRA_ZOOM_OUT_STEPS = 1;
 
+// Display raw GPS only when its age and coordinates are known. This helper
+// never writes mission.pose, calculates a route or enables a command.
+function freshGps(state, forStatusCard = false) {
+  const gps = state?.gnss;
+  const age = state?.control_snapshot_age_s;
+  // Explicitly labeled test readings may appear on the card only.
+  // Keep the route and marker on the surveyed position.
+  const displayTestFix = forStatusCard && gps?.simulated === true;
+  if (state?.preview || (state?.simulation && !displayTestFix) || !state?.connection_ok ||
+      !gps?.fix_available || !Number.isFinite(age) || age < 0 || age > 3 ||
+      !Number.isFinite(gps.fix_age_s) || gps.fix_age_s < 0 ||
+      gps.fix_age_s + age > (gps.maximum_age_s ?? 2.5) ||
+      !Number.isFinite(gps.latitude) || Math.abs(gps.latitude) > 90 ||
+      !Number.isFinite(gps.longitude) || Math.abs(gps.longitude) > 180) return null;
+  return gps;
+}
+
+// Use the Pi's actual path graph for every line and marker. The fallback
+// transform is only for display while the team is surveying the campus.
+function routeDisplay(settings, graph) {
+  if (graph?.map_id !== "usf-expo-2026" || !graph.edges?.length) return settings;
+  const result = {...settings};
+  const anchor = graph.gps_anchor;
+  if (anchor && Number.isFinite(graph.display_rotation_degrees)) {
+    // Invert PhysicalLocalizer's rotation in the same local tangent plane.
+    const theta = graph.display_rotation_degrees * Math.PI / 180;
+    const scale = graph.metres_per_pixel / 111320;
+    const c = scale * Math.cos(theta), s = scale * Math.sin(theta);
+    const cosLat = Math.cos(anchor.latitude * Math.PI / 180);
+    const [x,y] = graph.origin_pixel;
+    result.latitude_coefficients = [s, -c, anchor.latitude - s*x + c*y];
+    result.longitude_coefficients = [c/cosLat, s/cosLat, anchor.longitude - (c*x+s*y)/cosLat];
+  }
+  const at = (pixel) => [result.latitude_coefficients, result.longitude_coefficients]
+    .map(([a,b,k]) => a*pixel[0] + b*pixel[1] + k);
+  const nodes = new Map(graph.nodes.map(n => [n.id, n.pixel]));
+  result.expo_checkpoints = graph.nodes.filter(n => n.checkpoint !== false);
+  const paths = graph.edges.map(e => ({
+    latlngs: [nodes.get(e.from), ...(e.via_pixels || []), nodes.get(e.to)].map(at)
+  }));
+  [result.expo_walkway, ...result.expo_area_paths] = paths;
+  return result;
+}
+
 class CampusMap {
   constructor(settings, localFeatures, onCheckpoint) {
     this.settings = settings;
@@ -110,10 +154,14 @@ class CampusMap {
     }
     const robotIcon = document.createElement("span");
     robotIcon.className = "robot-pin";
-    robotIcon.textContent = "R";
+    // Local vector art stays sharp in both the main map and camera inset.
+    robotIcon.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 7V4M3 12v4m18-4v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="3.5" r="1.6" fill="currentColor"/>
+          <rect x="4" y="7" width="16" height="13" rx="4" fill="currentColor"/>
+          <path d="M9 12v2m6-2v2" stroke="#064b3c" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     this.robot = L.marker([0, 0], {
       icon: L.divIcon({ html: robotIcon, className: "robot-marker", iconSize: [36, 36], iconAnchor: [18, 18] }),
-      zIndexOffset: 1000, title: "Robot position", keyboard: false,
+      zIndexOffset: 1000, interactive: false, title: "Robot position", keyboard: false,
     });
     this.robot.bindTooltip("Robot · waiting for current telemetry");
     this.uncertainty = L.circle([0, 0], { color: color("--usf-green"), weight: 1, fillOpacity: 0.1, interactive: false });
@@ -264,43 +312,49 @@ class CampusMap {
   offline() {
     this.drawRoute([]);
     // Keep last known position visible, but never imply fresh telemetry.
+    this.uncertainty.remove();
     this.robot.setOpacity(0.4);
     this.robot.setTooltipContent("Robot · last known position (offline)");
     this.setFollow(false);
   }
 
   update(state) {
-    const mission = state.mission;
-    const stale = !state.connection_ok || state.control_snapshot_age_s > 3 || !!state.localization_fault;
-    const here = mission?.pose?.pixel;
-    const validPixel = (pixel) => Array.isArray(pixel) && pixel.length === 2 && pixel.every(Number.isFinite);
-    if (!validPixel(here) || state.preview) {
-      this.robot.remove(); this.uncertainty.remove(); this.lastRobot = null;
-      return;
-    }
-    // Use the same route-space projection as the red line. Raw GNSS has a
-    // different alignment and remains visible in the GNSS details panel.
-    if (stale) {
-      this.robot.setOpacity(0.4);
-      this.robot.setTooltipContent("Robot · last reliable position");
+    const pose = state.mission?.pose;
+    const here = pose?.pixel;
+    // A Webots path violation still has a measured pose. Show the stopped
+    // robot in amber without granting any driving permission.
+    const offPath = state.simulation && state.localization_fault === "outside_approved_path";
+    const reliable = !state.preview && !state.tracking_only && state.connection_ok &&
+      state.control_snapshot_age_s <= 3 && (!state.localization_fault || offPath) &&
+      Array.isArray(here) && here.length === 2 && here.every(Number.isFinite);
+    // Preserve projection alignment during navigation. A coarse GPS reading
+    // is shown at its true coordinates, never snapped onto a sidewalk.
+    const gps = reliable ? null : freshGps(state);
+    const position = reliable ? this.latLng(here) : gps ? [gps.latitude, gps.longitude] : null;
+    if (!position || (gps && !this.walkwayBounds.pad(1.7).contains(position))) {
+      this.robot.remove();
       this.uncertainty.remove();
-      this.setFollow(false);
-      return;
+      this.lastRobot = null;
+      this.lastPoseKey = "";
+      if (this.follow) this.setFollow(false);
+      return gps ? "outside" : "unavailable";
     }
-    const position = this.latLng(here);
+    this.robot.options.icon.options.html.classList.toggle("off-path", !!offPath);
     this.lastRobot = position;
     this.robot.setLatLng(position).setOpacity(1).addTo(this.view);
-    this.robot.setTooltipContent("Robot · fused position · approximate map alignment");
-    if (Number.isFinite(mission.pose.uncertainty_m)) {
-      this.uncertainty.setLatLng(position).setRadius(mission.pose.uncertainty_m).addTo(this.view);
+    this.robot.setTooltipContent(gps ? "Approximate GPS · display only" : state.localization_mode === "surveyed_odometry" ? "Robot · measured start + wheels and gyro" : "Robot · fused position");
+    const radius = (gps || pose).uncertainty_m;
+    if (Number.isFinite(radius) && radius > 0) {
+      this.uncertainty.setLatLng(position).setRadius(radius).addTo(this.view);
     } else this.uncertainty.remove();
     const poseKey = position.join(",");
     if (!this.zooming) {
-      if (this.follow && !stale && poseKey !== this.lastPoseKey) {
+      if (this.follow && poseKey !== this.lastPoseKey) {
         this.view.panTo(position, { animate: true, duration: 0.3 });
       }
       this.lastPoseKey = poseKey;
     }
+    return offPath ? "off-path" : gps ? "gps" : "route";
   }
 }
 window.CampusMap = CampusMap;

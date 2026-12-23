@@ -21,30 +21,30 @@
     "kind": "hardware"
   },
   {
-    "name": "Waveshare SIM7600G-H 4G HAT",
+    "name": "VK-162 USB GPS receiver",
     "quantity": 1,
-    "test": "Provides GNSS fixes and cellular connectivity",
+    "test": "Supplies position fixes to the Pi through USB.",
     "coverage": "Network",
     "kind": "hardware"
   },
   {
-    "name": "SEMENERG 12V 6Ah LiFePO4 battery",
+    "name": "EverExceed LDP 12-12 LiFePO4 battery",
     "quantity": 1,
-    "test": "Supplies the regulated power branches",
+    "test": "12.8 V nominal, 12 Ah. Runtime depends on loaded current.",
     "coverage": "Hardware",
     "kind": "hardware"
   },
   {
-    "name": "DFRobot FIT0489-B 6V gearmotors",
+    "name": "CQRobot CQR37D12V-L 270:1 gearmotor",
     "quantity": 4,
-    "test": "Drive the four wheels",
+    "test": "One motor per wheel, powered by the regulated 6 V rail.",
     "coverage": "Drive",
     "kind": "hardware"
   },
   {
-    "name": "Cytron MDD3A motor drivers",
-    "quantity": 2,
-    "test": "One board per side, with one output channel per motor",
+    "name": "GODIYMODULES DRV8876 (B0GXNLPH2N)",
+    "quantity": 4,
+    "test": "One IN/IN driver per motor. Seller rates 1.1 A continuous and 2 A nominal peak limit.",
     "coverage": "Drive",
     "kind": "hardware"
   },
@@ -63,30 +63,23 @@
     "kind": "hardware"
   },
   {
-    "name": "Photo interrupter modules",
+    "name": "DKARDU LM393 optical interrupter and wheel disc (verify pulse count)",
     "quantity": 4,
-    "test": "Count wheel pulses after calibration",
+    "test": "Measures wheel rotation after pulse count and signal levels are calibrated.",
     "coverage": "Sensors",
     "kind": "hardware"
   },
   {
     "name": "Yahboom 5V/5A board for Pi",
     "quantity": 1,
-    "test": "Regulates Pi power",
+    "test": "Powers the Pi and USB devices. Check their combined peak load before driving.",
     "coverage": "Hardware",
     "kind": "hardware"
   },
   {
-    "name": "Pololu D42V110F6 motor regulator",
+    "name": "ACEIRMC adjustable CC/CV converter",
     "quantity": 1,
-    "test": "Supplies the 6 V motor rail",
-    "coverage": "Hardware",
-    "kind": "hardware"
-  },
-  {
-    "name": "Yahboom 5V/5A board for accessories",
-    "quantity": 1,
-    "test": "Supplies accessory power",
+    "test": "Supply the motor rail after verifying 6 V under load",
     "coverage": "Hardware",
     "kind": "hardware"
   },
@@ -98,56 +91,56 @@
     "kind": "hardware"
   },
   {
-    "name": "goBILDA Hogback 72 mm wheels",
+    "name": "ShareGoo 85 mm wheels, 12 mm hex",
     "quantity": 4,
-    "test": "Provide traction",
+    "test": "Mount on 6 mm bore / 12 mm hex hubs.",
     "coverage": "Drive",
     "kind": "hardware"
   },
   {
-    "name": "GPS antenna",
-    "quantity": 1,
-    "test": "Receives positioning signals",
-    "coverage": "Network",
-    "kind": "hardware"
-  },
-  {
-    "name": "LTE antenna",
-    "quantity": 1,
-    "test": "Connects the modem to the cellular network",
-    "coverage": "Network",
-    "kind": "hardware"
-  },
-  {
-    "name": "Main power switch",
-    "quantity": 1,
-    "test": "Isolates main power",
-    "coverage": "Hardware",
-    "kind": "hardware"
-  },
-  {
-    "name": "Fuse holder",
-    "quantity": 1,
-    "test": "Holds the main fuse",
-    "coverage": "Hardware",
-    "kind": "hardware"
-  },
-  {
-    "name": "goBILDA 1309-0016-1006 D-bore hub",
+    "name": "uxcell 6 mm bore / 12 mm hex hub",
     "quantity": 4,
-    "test": "Couples the 6 mm D-shaft to the wheel",
+    "test": "Couples each motor shaft to its wheel.",
     "coverage": "Drive",
     "kind": "hardware"
   },
   {
-    "name": "Littelfuse 10 A ATO fuse",
+    "name": "Phone hotspot",
     "quantity": 1,
-    "test": "Protects the supply wiring when correctly sized",
+    "test": "Provides network access for Pi-to-laptop communication.",
+    "coverage": "Network",
+    "kind": "hardware"
+  },
+  {
+    "name": "Ampper B07413JWLD battery disconnect",
+    "quantity": 1,
+    "test": "Isolates battery power.",
     "coverage": "Hardware",
     "kind": "hardware"
   },
   {
-    "name": "Adafruit 830-point breadboard",
+    "name": "12 AWG inline ATO/ATC fuse holder",
+    "quantity": 1,
+    "test": "Holds the main battery fuse.",
+    "coverage": "Hardware",
+    "kind": "hardware"
+  },
+  {
+    "name": "Nilight 50055F fuse block",
+    "quantity": 1,
+    "test": "Distributes power to separately fused branches.",
+    "coverage": "Drive",
+    "kind": "hardware"
+  },
+  {
+    "name": "ATC fuses",
+    "quantity": "TBD",
+    "test": "Main and branch ratings require review before assembly",
+    "coverage": "Hardware",
+    "kind": "hardware"
+  },
+  {
+    "name": "ELEGOO 830-point breadboard",
     "quantity": 1,
     "test": "Low-current signal prototyping only",
     "coverage": "Hardware",

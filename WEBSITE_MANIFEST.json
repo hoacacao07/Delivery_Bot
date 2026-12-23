@@ -1,0 +1,132 @@
+{
+  "runs_on": "laptop",
+  "robot_code_included": false,
+  "models_included": false,
+  "simulation_extension_included": false,
+  "files": [
+    {
+      "path": "START_HERE.md",
+      "sha256": "f2a2510430d0222cb8d9fae352342184d155f124bfbfae77d599cd288c592854"
+    },
+    {
+      "path": "Website-Code/CODE_WALKTHROUGH.md",
+      "sha256": "fa23b3ba9bcabc616ae995123673323248c01c44c489d1c2d17a2a7bfe209b95"
+    },
+    {
+      "path": "Website-Code/CREDITS.md",
+      "sha256": "d076faaa1ff7375af7cc812921f51c0f68d2d1fe0103a01eff1bc4506c9fc568"
+    },
+    {
+      "path": "Website-Code/LICENSE",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "path": "Website-Code/README.md",
+      "sha256": "47592acf525eb4efc28dd56c3544c36ffdc900785ffbe901f82ef498a9d7f4ce"
+    },
+    {
+      "path": "Website-Code/START HERE.txt",
+      "sha256": "3eed3756189587a136bc513eaa83f24cd381d9ba2b85c0f8448a1688b5e912e1"
+    },
+    {
+      "path": "Website-Code/STYLE_GUIDE.md",
+      "sha256": "ccdc0bd3e3538837d11d798d029a6aa736f88728ad7d0721818624e6b5b47ab0"
+    },
+    {
+      "path": "Website-Code/Start Website.cmd",
+      "sha256": "e4680edbde22901435a361cbc905444c93f0f9816dea1a07960f5eae025227dd"
+    },
+    {
+      "path": "Website-Code/assets/app.css",
+      "sha256": "a70e872461864dbaf4c03ec77dcc76807799da839fa86c9279c1e9653df88389"
+    },
+    {
+      "path": "Website-Code/assets/app.js",
+      "sha256": "59043baec9255fd6e77b840fbea57b5d762812144f6b0227fd2e965ce4f012ce"
+    },
+    {
+      "path": "Website-Code/assets/campus-local.geojson",
+      "sha256": "92dff4ffe91accbdb2d2e5630f0632936a3315217b6596c95300a94613f4299b"
+    },
+    {
+      "path": "Website-Code/assets/campus-map.js",
+      "sha256": "0ac94c00a6c2ba83e28d77f82ae2f2526986f66cd5321293fee774e7d15b41c3"
+    },
+    {
+      "path": "Website-Code/assets/index.html",
+      "sha256": "a6b1a082b7786d790e952957c42cd9dba8b81953bdf9276c4fc7f96b4fe97df0"
+    },
+    {
+      "path": "Website-Code/assets/map-display.json",
+      "sha256": "5d09a83fc6f50dcd6c5843f8ce4985cf71f5b7b302ebd3e0352a296a9240baf1"
+    },
+    {
+      "path": "Website-Code/assets/map-ui.css",
+      "sha256": "e85c02e8d287dc8bbb089781774d3caf16dbc43b111cd12a89bfe58cbae34b0c"
+    },
+    {
+      "path": "Website-Code/assets/parts.json",
+      "sha256": "5c15530f5e12a0136085fd51175d0342313828f926aa28e3a4cc11e0c1e4650d"
+    },
+    {
+      "path": "Website-Code/assets/sase-logo.png",
+      "sha256": "0fdfb1dcd3a1b721911ba265ba40723135e9e0771330793b7c8ce588b12d5296"
+    },
+    {
+      "path": "Website-Code/assets/theme.css",
+      "sha256": "d6326b82810262dafe4280a30379a77a4f99c425b3e93d4bbbef016d797d02c7"
+    },
+    {
+      "path": "Website-Code/assets/vendor/inter/InterVariable.woff2",
+      "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+    },
+    {
+      "path": "Website-Code/assets/vendor/inter/LICENSE",
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+    },
+    {
+      "path": "Website-Code/assets/vendor/leaflet/LICENSE",
+      "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+    },
+    {
+      "path": "Website-Code/assets/vendor/leaflet/leaflet.css",
+      "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+    },
+    {
+      "path": "Website-Code/assets/vendor/leaflet/leaflet.js",
+      "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
+    },
+    {
+      "path": "Website-Code/connect_pi.py",
+      "sha256": "0ec7d6251969c5e3c1d024e70bb2ce98785bfd257b6a35eb34f1f530b8b31dec"
+    },
+    {
+      "path": "Website-Code/cv/index.html",
+      "sha256": "50d4a586ac87498cdde73820d4b713a16841192c6f60750902986eda0e3bd501"
+    },
+    {
+      "path": "Website-Code/cv/styles.css",
+      "sha256": "ee16260c0b38dea3c1407c06fd2d570654be2e5e7df98bc0b441ef9280d68762"
+    },
+    {
+      "path": "Website-Code/cv/viewer.js",
+      "sha256": "568ed6f432e20c5c5b9393d44c908b60c2e784bdf61c34f11d31161370330e62"
+    },
+    {
+      "path": "Website-Code/open_website.py",
+      "sha256": "a5b4e646e3b123cfc982c346b75ec9c83be61152746e4f844e35a1547708db16"
+    },
+    {
+      "path": "Website-Code/preview-map.json",
+      "sha256": "1e1299e02b4639850667953c7c549ec49b058b7235548ed21c2d4df4b3c19be9"
+    },
+    {
+      "path": "Website-Code/server.py",
+      "sha256": "eac849dcf58a765820c9442ca80846e54fadc04316ff443aa74a81727dcff789"
+    },
+    {
+      "path": "Website-Code/website.json",
+      "sha256": "4ec826ddaf536aa3db6828a8f3632270ef81c77df95baf86432d321bd7b22e3c"
+    }
+  ]
+}

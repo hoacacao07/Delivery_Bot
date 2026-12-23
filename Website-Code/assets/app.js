@@ -10,6 +10,7 @@ const CAMERA_STALE_S = 0.8; // Matches control.maximum_vision_age_s on the Pi.
 // enabled controller may accept an order from this page.
 function driveWarning(snapshot) {
   if (!snapshot?.ready || snapshot.preview) return "";
+  if (snapshot.tracking_only) return "GPS tracking only · Delivery controls disabled.";
   const nav = snapshot.navigation;
   if (nav?.safety_overrides?.includes("session_time_limit"))
     return "Session expired · Robot stopped. Have the operator check and restart the controller.";
@@ -83,7 +84,10 @@ function syncRoutePreview(checkpoint) {
     const moved = pose && old && (
       Math.hypot(pose.x_m - old.x_m, pose.y_m - old.y_m) > 0.25 ||
       Math.abs(pose.yaw_rad - old.yaw_rad) > 0.35);
-    const retry = routePreview.error && now - routePreview.started >= 3000;
+    // A stationary robot still accumulates drift. Dispatch also rechecks on the Pi.
+    const driftChanged = state?.localization_mode === "surveyed_odometry"
+      && routePreview.result && now - routePreview.started >= 5000;
+    const retry = driftChanged || (routePreview.error && now - routePreview.started >= 3000);
     if (!retry && !(routePreview.result && moved && now - routePreview.started >= 1000)) return;
   }
   const request = { checkpoint, pose, started: now };
@@ -136,9 +140,10 @@ function renderControls() {
   setText("expo-dispatch-status", !connected
     ? "Waiting for the robot connection."
     : !expoConnected ? "The connected robot needs the Expo route map."
-      : state.localization_fault ? "Waiting for a reliable position."
+      : state.tracking_only ? "Start the delivery controller to place orders."
+      : state.localization_fault ? "Holding · " + nice(state.localization_fault)
       : undo ? "New destinations unlock when the countdown ends."
-      : planned ? `Estimated travel time · ${formatMinutes(planned.estimated_seconds)}`
+      : planned ? `Estimated travel time · ${formatMinutes(planned.estimated_seconds)}` + (planned.estimated_seconds >= 1800 ? " · exceeds 30 min before stops" : "")
       : routePreview ? routePreview.error || "Finding the fastest route…"
       : returning ? "Send to a new checkpoint to redirect the robot."
       : active ? "A delivery is in progress." : "Choose a checkpoint to start a delivery.");
@@ -231,7 +236,7 @@ function buildMap(display) {
 
 // A delivery keeps its route while turning or held. Use the controller's
 // next waypoint so past legs stay erased at crossings.
-// Project the pose onto the current leg to keep the red line on the path.
+// Anchor the remaining line to the same live pose used by the robot icon.
 function remainingDeliveryRoute(state) {
   const mission = state.mission;
   if (state.preview || !state.connection_ok || state.control_snapshot_age_s > 3
@@ -244,17 +249,7 @@ function remainingDeliveryRoute(state) {
   if (!Array.isArray(points) || !Number.isInteger(next) || next < 1
       || next >= points.length || !validPixel(pose)) return [];
   const remaining = points.slice(next);
-  const start = points[next - 1];
-  if (!validPixel(start) || !remaining.every(validPixel)) return [];
-
-  const end = remaining[0];
-  const dx = end[0] - start[0];
-  const dy = end[1] - start[1];
-  const squaredLength = dx * dx + dy * dy;
-  if (!squaredLength) return remaining;
-  const fraction = ((pose[0] - start[0]) * dx + (pose[1] - start[1]) * dy) / squaredLength;
-  const progress = Math.max(0, Math.min(1, fraction));
-  return [[start[0] + progress * dx, start[1] + progress * dy], ...remaining];
+  return remaining.every(validPixel) ? [pose, ...remaining] : [];
 }
 function formatMinutes(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
@@ -292,20 +287,21 @@ function arrivalEstimate(snapshot, previousPace) {
 // Present the controller's latest snapshot. Never infer movement from a request
 // receipt: display measured/estimated wheel telemetry and preserve unknowns.
 function render() {
+  if (state.tracking_only) videoLoaded = false;
   $("camera").classList.toggle("hidden", !!state.preview || !videoLoaded);
   $("camera-placeholder").classList.toggle("hidden", !state.preview && videoLoaded);
   setText(
     "camera-placeholder",
     state.preview
       ? "Camera connects when the Pi camera program is running"
-      : "Waiting for camera video",
+      : state.tracking_only ? "Camera off during GPS tracking" : "Waiting for camera video",
   );
   const mission = state.mission,
     nav = state.navigation || {};
   const stale = state.control_snapshot_age_s > 3;
   document.querySelector(".environment").textContent = state.preview
     ? "UI PREVIEW / NO ROBOT"
-    : "PI DELIVERY / LOCAL APP";
+    : state.tracking_only ? "GPS TRACKING ONLY" : "PI DELIVERY / LOCAL APP";
   $("connection").classList.toggle("online", !!state.connection_ok && !stale);
   $("connection").lastElementChild.textContent = state.preview
     ? "Preview · no robot"
@@ -316,7 +312,15 @@ function render() {
           ? "App link connected"
           : "App link interrupted"
         : "Loading robot";
-  campusView?.update(state);
+  const source = campusView?.update(state);
+  const surveyed = state.localization_mode === "surveyed_odometry";
+  const budget = Number.isFinite(state.remaining_uncertainty_m)
+    ? " · " + Math.max(0, state.remaining_uncertainty_m * 100).toFixed(1) + " cm error margin left" : "";
+  setText("position-source", source === "gps" ? "Approximate GPS · display only"
+    : source === "outside" ? "GPS outside the Expo area"
+    : source === "off-path" ? "Robot stopped outside approved path"
+    : source === "route" && surveyed ? "Surveyed start + wheels/gyro" + budget
+    : source === "route" ? "Estimated position · GNSS + wheels/IMU" : "Waiting for position");
   const estimate = arrivalEstimate(state, arrivalPace);
   arrivalPace = estimate.pace;
   if (!mission) {
@@ -341,18 +345,19 @@ function render() {
   const readyForOrder = state.ready && state.connection_ok && !stale
     && state.map_id === "usf-expo-2026" && !state.localization_fault && !driveWarning(state);
   const destination = checkpointLabel(mission.destination);
-  const status = driveWarning(state) ? "DISABLED" : undo ? "UNDO AVAILABLE"
+  const status = state.tracking_only ? "TRACKING" : driveWarning(state) ? "DISABLED" : undo ? "UNDO AVAILABLE"
     : awaitingOrder ? (readyForOrder ? "READY" : "WAITING")
       : mission.returning && mission.state === "en_route" ? "RETURNING"
       : mission.returning && mission.state === "paused" ? "RETURN PAUSED"
         : nice(mission.state).toUpperCase();
   setText("mission-state", status);
-  setText("mission-title", awaitingOrder
+  setText("mission-title", state.tracking_only ? "GPS tracking only" : awaitingOrder
     ? (readyForOrder ? "Ready for a new order" : "Waiting for the robot")
     : destination || "Ready for a request");
   setText(
     "mission-reason",
-    mission.state === "arrived" && destination ? `Last delivery completed at ${destination}.`
+    state.tracking_only ? "Position is approximate. Delivery controls are off."
+      : mission.state === "arrived" && destination ? `Last delivery completed at ${destination}.`
       : mission.state === "returned" && destination ? `Returned to ${destination}.`
       : undo ? "Resume this delivery or let the robot head to the nearest checkpoint."
       : ["en_route", "return_pending"].includes(mission.state) && nav.state === "STOP"
@@ -388,9 +393,12 @@ function render() {
           ? "Moving"
           : nice(nav.state),
   );
-  setText("safety-detail", stale ? "Waiting for fresh telemetry" : nice(nav.reason));
+  setText("safety-detail", stale ? "Waiting for fresh telemetry"
+    : nav.emergency_missing_echo?.length ? "Brake held · no clear echo from " + nav.emergency_missing_echo.join(", ")
+    : nice(nav.reason));
   // Optional modem readings should never interrupt mission and map updates.
-  const gnss = state.gnss;
+  const gnss = freshGps(state, true);
+  const receiverName = state.gnss?.source || "GPS";
   const fixAge = gnss?.fix_age_s ?? state.modem?.fix_age_s;
   const fixAgeText = Number.isFinite(fixAge) ? `${fixAge.toFixed(1)} s` : "";
 
@@ -398,6 +406,9 @@ function render() {
     "gnss",
     stale
       ? "Waiting for current data"
+      : gnss?.simulated ? "Simulated GPS · approximate"
+      : gnss && (surveyed || state.tracking_only || state.localization_fault) ? "Approximate GPS"
+      : state.tracking_only ? "Waiting for GPS"
       : state.localization_fault
         ? nice(state.localization_fault)
         : "Position available",
@@ -405,10 +416,11 @@ function render() {
   setText(
     "gnss-detail",
     gnss?.fix_available && Number.isFinite(gnss.latitude) && Number.isFinite(gnss.longitude)
-      ? `Waveshare: lat ${gnss.latitude.toFixed(6)}, lon ${gnss.longitude.toFixed(6)}${fixAgeText ? ` · fix ${fixAgeText} old` : ""}`
-      : mission.pose && Number.isFinite(mission.pose.uncertainty_m)
-        ? `Fix age ${fixAgeText || "unavailable"} · ±${mission.pose.uncertainty_m.toFixed(2)} m`
-        : "Waiting for the Waveshare GNSS fix",
+      ? `${receiverName}: lat ${gnss.latitude.toFixed(6)}, lon ${gnss.longitude.toFixed(6)}${Number.isFinite(gnss.uncertainty_m) ? ` · ±${gnss.uncertainty_m.toFixed(1)} m` : ""}${fixAgeText ? ` · fix ${fixAgeText} old` : ""}`
+      : surveyed ? "Waiting for a fresh GPS fix"
+      : !stale && !state.localization_fault && mission.pose && Number.isFinite(mission.pose.uncertainty_m)
+        ? `Fix age ${fixAgeText || "unavailable"} · Navigation estimate ±${mission.pose.uncertainty_m.toFixed(2)} m`
+        : "Waiting for the GPS fix",
   );
   setText(
     "cellular",
@@ -422,9 +434,9 @@ function render() {
   );
   setText(
     "cellular-detail",
-    "Waveshare modem · Raspberry Pi OS network",
+    state.simulation ? "Simulated app network link" : "Raspberry Pi OS network",
   );
-  setText("fps", state.preview ? "NO CAMERA" : "PI CAMERA");
+  setText("fps", state.preview || state.tracking_only ? "NO CAMERA" : "PI CAMERA");
   const cameraAlert = state.camera_health?.alert;
   // Repeated downloads of an old JPEG do not prove the detector is running.
   const freshVision = Number.isFinite(nav.vision_age_s)
@@ -434,7 +446,7 @@ function render() {
     "camera-status",
     state.preview
       ? "UI PREVIEW · NO ROBOT"
-      : stale
+      : state.tracking_only ? "GPS ONLY" : stale
         ? "CAMERA STATUS STALE"
         : cameraAlert
           ? "ALERT · CAMERA BLOCKED"
@@ -506,6 +518,13 @@ async function poll() {
     const response = await fetch("/api/state", { signal: AbortSignal.timeout(2500) });
     if (!response.ok) throw Error("Robot connection unavailable");
     state = await response.json();
+    // An offline launch may have loaded the preview map. Never dispatch
+    // against a different survey. Reload once the Pi can supply its map.
+    if (state.route_revision && map.route_revision !== state.route_revision) {
+      const live = await fetch("/api/map", {signal: AbortSignal.timeout(2500)}).then(r => r.json());
+      if (live.route_revision === state.route_revision) window.location.reload();
+      throw Error("Waiting for current route map");
+    }
     if (typeof state.server_time_ms === "number")
       serverClockOffset = state.server_time_ms - Date.now();
     render();
@@ -531,6 +550,7 @@ async function poll() {
     setText("mission-state", "OFFLINE");
     setText("mission-title", "Waiting for the robot");
     setText("mission-reason", "Check the Pi connection.");
+    setText("position-source", "Position offline");
     setText("gnss", "Position unknown");
     setText("gnss-detail", "No current telemetry");
     setText("cellular", "App link unavailable");
@@ -586,6 +606,7 @@ async function init() {
     let display;
     try {
       display = await fetch("/map-display.json").then((response) => response.json());
+      display = routeDisplay(display, map);
       expoStops = display.expo_checkpoints;
       for (const stop of expoStops) {
         const option = document.createElement("option");
@@ -642,7 +663,7 @@ async function init() {
     function refreshFrame() {
       clearTimeout(nextImage);
       nextImage = setTimeout(() => {
-        if (state?.preview) refreshFrame();
+        if (state?.preview || state?.tracking_only) refreshFrame();
         else $("camera").src = `${cameraBaseUrl}/frame.jpg?t=${Date.now()}`;
       }, 100);
     }

@@ -134,7 +134,20 @@
 }
 .expo-checkpoint-marker:focus-visible, .expo-checkpoint-marker:hover .expo-checkpoint-pin { outline: 2px solid var(--text); }
 /* The robot marker uses a separate 36px icon with an 18px center anchor in campus-map.js. */
-.robot-pin { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); color: var(--accent); font-weight: 800; box-shadow: 0 0 0 7px #446b5733; }
+.robot-pin {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  background: #064b3c;
+  color: white;
+  border: 2px solid #f8e69f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #063d33, 0 3px 8px #001e2566;
+}
+.robot-pin.off-path { background: #884500; border-color: #ffce64; }
+
 .leaflet-tooltip { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 15px #0003; padding: 8px 11px; font-size: 13px; }
 .leaflet-tooltip-top:before { border-top-color: var(--line); }
 /* The text shadow creates a light outline around campus labels. Adjust --map-label-halo in theme.css. */
